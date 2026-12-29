@@ -41,11 +41,16 @@
 ##  저장소 구조 (Repository Structure)
 
 ```text
-├── Dev/                    # 구독컷 핵심 개발 명세 및 작업 공간
-│   ├── SPEC.md             # 요구사항 명세서 (v1.9 최신 기준)
-│   ├── Glossary.md         # 도메인 용어집 (v1.4) 및 ADR 요약
-│   ├── AGENTS.md           # AI 에이전트(Antigravity, Claude, Codex) 공통 하네스
-│   └── CLAUDE.md           # Claude Code 환경 연동 파일
+├── src/                    # 애플리케이션 코드 (web, worker, shared)
+├── tests/                  # 테스트
+├── migrations/             # D1 스키마 마이그레이션
+├── api/openapi.yaml        # HTTP API 계약
+├── scripts/                # 시드 스크립트
+├── docs/                   # 명세와 설계 문서
+│   ├── SPEC.md             # 요구사항 명세서 (최우선 기준)
+│   └── Glossary.md         # 도메인 용어집 및 ADR 요약
+├── AGENTS.md               # AI 에이전트(Antigravity, Claude, Codex) 공통 하네스
+├── CLAUDE.md               # Claude Code 환경 연동 파일
 └── README.md               # 프로젝트 전체 소개 (본 문서)
 ```
 
