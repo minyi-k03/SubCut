@@ -1,6 +1,6 @@
 # SubCut 하네스 (1인 개발 플레이북)
 
-> SubCut은 기획·구현·리뷰·병합·배포를 **한 사람(본인)** 이 맡고, 여러 AI 에이전트를 도구로 씁니다. 이 문서는 캡스톤 플레이북(`03-capstone-project.md`)을 1인 기준으로 고친 것이며, 이전 통합본을 대체합니다.
+> SubCut은 기획·구현·리뷰·병합·배포를 **한 사람(본인)** 이 맡고, 팀원 리뷰 대신 **Claude Code와 Antigravity가 서로 교차 검증**합니다. 이 문서는 캡스톤 플레이북(`03-capstone-project.md`)을 1인 기준으로 고친 것이며, 이전 통합본을 대체합니다.
 >
 > 이 문서는 작업 방식의 참고 기준입니다. 에이전트가 실제로 따르는 규칙은 `AGENTS.md`이고, 둘이 다르면 `AGENTS.md`가 우선합니다. SubCut의 실제 파일 이름과 아직 적용하지 않은 항목은 §0-1에 있습니다.
 
@@ -57,7 +57,7 @@
 
 - Task별 Issue·PR·squash 병합. 지금은 `docs/tasks.md`와 `docs/progress.md`로 진행 상태를 관리합니다.
 - GitHub Actions CI, `gitleaks`, `main` 브랜치 보호, squash 전용 병합 설정
-- `.nvmrc`, `guard.py`, `.claude/settings.json`, `.codex/config.toml`, `docs/reviews/`
+- `.nvmrc`, `guard.py`, `.claude/settings.json`, `docs/reviews/`
 
 ---
 
@@ -90,11 +90,11 @@
 **선택·조건부 스킬 추가** (프로젝트 루트, `-g` 금지, 설치 전 `SKILL.md` 검토):
 
 ```bash
-npx skills add mattpocock/skills -s diagnosing-bugs -s prototype -s improve-codebase-architecture -a codex --copy -y   # 선택
-npx skills add mattpocock/skills -s pr -s retro -a codex --copy -y                                                  # 선택
-npx skills add mattpocock/skills -s setup-pre-commit -a codex --copy -y                                             # Node
-npx skills add vercel-labs/agent-skills -s vercel-react-best-practices -s deploy-to-vercel -a codex --copy -y
-npx skills add supabase/agent-skills -s supabase-postgres-best-practices -a codex --copy -y
+npx skills add mattpocock/skills -s diagnosing-bugs -s prototype -s improve-codebase-architecture -a antigravity --copy -y   # 선택
+npx skills add mattpocock/skills -s pr -s retro -a antigravity --copy -y                                                  # 선택
+npx skills add mattpocock/skills -s setup-pre-commit -a antigravity --copy -y                                             # Node
+npx skills add vercel-labs/agent-skills -s vercel-react-best-practices -s deploy-to-vercel -a antigravity --copy -y
+npx skills add supabase/agent-skills -s supabase-postgres-best-practices -a antigravity --copy -y
 python scripts/check_skill_deps.py && python scripts/sync_skills.py
 
 # 작업하는 컴퓨터마다 (최초 1회)
@@ -132,7 +132,6 @@ project/
 │   ├── settings.json
 │   ├── hooks/guard.py
 │   └── skills/               # Skills 사본 (직접 수정 금지)
-├── .codex/config.toml
 └── .github/
     ├── dependabot.yml
     └── workflows/ci.yml
@@ -169,13 +168,13 @@ project/
 4. `CLAUDE.md` 확인 (아래 양식: 첫 줄 `@AGENTS.md`를 코드 블록 없이, 스킬 블록이 들어가지 않음, 샌드박스를 쓰지 않으면 마지막 줄 삭제)
 5. `/writing-for-agents`로 `AGENTS.md`·`CLAUDE.md` 검토: 기존 규칙은 유지하고 diff만 받음(커밋하지 않음)
 6. 본인이 diff를 "이 줄이 없으면 에이전트가 틀리는가?" 기준으로 확정한 뒤 커밋
-7. 로딩 확인: Claude Code `/context all` 실행 후 Memory files 목록, Codex `"Summarize the current instructions."`, Antigravity Rules 패널. 안 보이면 규칙에 임시 확인 문구를 넣고 새 대화에서 물어본 뒤 바로 지웁니다.
+7. 로딩 확인: Claude Code `/context all` 실행 후 Memory files 목록, Antigravity Rules 패널. 안 보이면 규칙에 임시 확인 문구를 넣고 새 대화에서 물어본 뒤 바로 지웁니다.
 
 **`AGENTS.md` 양식의 구성:** 1. Project Overview · 2. Source of Truth · 3. Working Procedure · 4. Git and Shared Files · 5. Review and Risk · 6. Skills Usage · 7. Multi-Agent Compatibility · 8. Security · 9. Verification · 10. Completion Report.
 
 - Task 하나 = Issue 하나 = 브랜치 하나 = PR 하나(`Closes #번호`), 진행 메모는 PR 본문, Task 브랜치에서 `docs/plan.md`를 고치지 않음.
 - 병합 전 최신 `main`을 merge(rebase·강제 push 금지), PR 병합과 브랜치 삭제는 에이전트가 하지 않음.
-- 공통 파일은 본인 승인 후에만 수정, API 계약(`api/openapi.yaml`)을 코드보다 먼저, 위험 "높음"이면 멈추고 다른 회사 모델 리뷰 요청.
+- 공통 파일은 본인 승인 후에만 수정, API 계약(`api/openapi.yaml`)을 코드보다 먼저, 위험 "보통" 이상은 구현하지 않은 에이전트가 교차 검증.
 - `<...>` 자리: 프로젝트 목적·제약 한 줄, `<VERIFY_COMMAND>`, 레포 고유의 모듈 경계.
 
 아래는 새로 만들 때 쓰는 양식입니다. SubCut에는 이미 `AGENTS.md`가 있으므로 덮어쓰지 않고 빠진 규칙을 비교할 때만 씁니다.
@@ -209,7 +208,9 @@ project/
 
 ## 5. Review and Risk
 - PR 본문에 변경 위험(낮음·보통·높음)을 적는다. 높음: 인증·결제·개인정보, DB 마이그레이션, 공통 파일, API 계약, 배포 설정.
-- 위험 "높음"이면 멈추고 다른 회사 모델 리뷰 1회를 요청한다. 리뷰는 `docs/reviews/<PR 번호>.md`에 남긴다.
+- 위험 "보통" 이상은 구현하지 않은 에이전트가 1회 교차 검증한다(Claude Code ↔ Antigravity의 Gemini 모델). 자기가 구현한 변경을 스스로 교차 검증하지 않는다.
+- 검증하는 에이전트는 코드를 고치지 않고 지적만 보고한다. 수정은 구현한 에이전트가 한다.
+- 위험 "높음"이면 구현을 마친 뒤 멈추고 교차 검증을 요청한다. 결과는 `docs/reviews/<PR 번호>.md`에 남긴다.
 - 리뷰 지적은 같은 브랜치에 별도 커밋으로 반영한다. 같은 변경을 다시 검토시키지 않는다.
 
 ## 6. Skills Usage
@@ -219,7 +220,7 @@ project/
 - `implement`를 쓸 때는 `code-review` 전에 verify를 통과시키고 먼저 커밋한다. `code-review`는 main 대비 diff를 루트 `SPEC.md` 기준으로 실행한다.
 
 ## 7. Multi-Agent Compatibility
-- 이 파일이 Antigravity·Claude Code·Codex 공통 규칙의 단일 기준이다. `CLAUDE.md`에는 `@AGENTS.md` import와 Claude Code 전용 지침만 둔다.
+- 이 파일이 Antigravity·Claude Code 공통 규칙의 단일 기준이다. `CLAUDE.md`에는 `@AGENTS.md` import와 Claude Code 전용 지침만 둔다.
 - `AGENTS.override.md`·`GEMINI.md`를 만들지 않는다.
 
 ## 8. Security
@@ -310,25 +311,25 @@ verify
 ### 4-0. 시작 전 결정
 
 - **기능 단위로 나눕니다.** 기능 하나를 화면 → API → DB까지 끝낸 뒤 다음으로 넘어갑니다. 동시에 진행하는 Task는 1개가 기본이고, 에이전트를 병렬로 쓸 때도 본인이 검토할 수 있는 2개까지만 둡니다.
-- **Task마다 구현 에이전트와 검증 모델을 정합니다.** 위험 "높음"은 구현한 모델과 다른 회사의 모델이 검증합니다(§5-1).
+- **Task마다 구현 에이전트와 검증 에이전트를 정합니다.** 기본은 구현 Claude Code, 검증 Antigravity(Gemini 모델)이고, Antigravity가 구현하면 Claude Code가 검증합니다(§5-1).
 - **전체 기한**은 1단계에서 정해 `SPEC.md` 맨 위에 적습니다. 4단계에서 기한부터 거꾸로 마일스톤·기능 동결일·버퍼를 정해 `docs/plan.md`에 둡니다. 대신해 줄 사람이 없으므로 버퍼를 빼지 않습니다. 기한을 바꾸면 이유를 ADR에 남깁니다.
 
 ### 4-1. 단계표
 
-| 단계 (스킬) | 업무 | 담당 회사·등급 · 환경 | 추론 | 모델 교차 검증 | 결과물 |
+| 단계 (스킬) | 업무 | 담당 모델 · 환경 | 추론 | 교차 검증 | 결과물 |
 | --- | --- | --- | --- | --- | --- |
 | 1 `brainstorming` | 아이디어 후보 도출·비교 | Gemini T3 · Gemini 앱 | High | — | 대화 결과 (고른 이유는 ADR) |
 | 2 `grill-with-docs`, `research`, 선택 `prototype`(에이전트) | 구체화, 실현 가능성 검증 | Gemini T1 · Gemini 앱 (불가 시 Claude T1) | High | — | `GLOSSARY.md`, ADR |
-| 3 `to-spec`, `grill-with-docs` | 요구사항 명세, `SPEC.md` 확정 | 초안 Gemini T1 · Gemini 앱 | Medium → High | **1회**: 다른 회사 T1이 `SPEC.md` 검토 | `SPEC.md` |
+| 3 `to-spec`, `grill-with-docs` | 요구사항 명세, `SPEC.md` 확정 | 초안 Gemini T1 · Gemini 앱 | Medium → High | **1회**: Claude T1 · Claude Code가 `SPEC.md` 검토 | `SPEC.md` |
 | — 인계 | `SPEC.md`·`GLOSSARY.md`·ADR 커밋 → 하네스 구축 H1~H8 (§3) | | | | |
 | 4 Plan 모드 | 아키텍처 설계, Task 분할·에이전트 배정, 이슈 생성 (§4-3) | Claude T1 · Claude Code (또는 Antigravity `/plan`) | High | 본인 승인 | `docs/architecture.md`, ADR, `api/openapi.yaml`, `docs/plan.md`, GitHub Issues |
-| 5 `implement`, `tdd`, `verification-before-completion` | 기능별 개발(화면 → API → DB), Task 브랜치·PR 단위로 작게 병합 | 일반 Claude T2 / 단순 Gemini T3 / 복잡 Claude T1 / 독립 모듈 OpenAI T2 · Codex | Medium / Low / High / Medium | 변경 위험 기준 (§5-1) | 소스 코드, 단위 테스트, PR |
-| 6 `code-review`, `agent-browser`, 선택 `improve-codebase-architecture`·`diagnosing-bugs` | 리뷰, 통합·E2E 테스트 | 테스트 Claude T2 / 리뷰 `code-review` + 본인 | Medium | 위험 "높음" PR마다 **1회**: 작성 모델과 다른 회사 T1 | 통합·E2E 테스트, README 테스트 요약, `docs/reviews/`(높음만) |
+| 5 `implement`, `tdd`, `verification-before-completion` | 기능별 개발(화면 → API → DB), Task 브랜치·PR 단위로 작게 병합 | 일반 Claude T2 / 복잡 Claude T1 · Claude Code (단순 작업은 Gemini T3 · Antigravity 가능) | Medium / High / Low | 변경 위험 기준 (§5-1) | 소스 코드, 단위 테스트, PR |
+| 6 `code-review`, `agent-browser`, 선택 `improve-codebase-architecture`·`diagnosing-bugs` | 리뷰, 통합·E2E 테스트 | 테스트 Claude T2 · Claude Code / 리뷰 Gemini · Antigravity | Medium | 위험 "보통" 이상 PR마다 **1회**: 구현하지 않은 에이전트 (높음은 T1) | 통합·E2E 테스트, README 테스트 요약, `docs/reviews/`(높음만) |
 | 7 `finishing-a-development-branch`, 조건부 `deploy-to-vercel` | 배포·운영 | Claude T2 (장애 시 T1) | Medium / 고위험 High | DB 마이그레이션·인프라 변경은 위험 "높음" → 1회 | CI/CD, README 배포·장애 대응 절 |
 | 8 `pptx` | 문서화·발표 | 초안 Gemini T1, 본인 검토 | Medium | — | 최종 `README.md`, 보고서, 발표 자료 |
 
-- Claude가 작성한 코드는 OpenAI(Codex) 모델이, Gemini·OpenAI가 작성한 코드는 다른 회사(예: Claude T1)가 리뷰합니다. 리뷰는 1회로 끝내고 반영 여부는 본인이 정합니다. 등급(T1~T3)과 모델 이름은 부록 A에 있습니다.
-- 5단계 `implement`가 마지막에 `code-review`를 자동으로 돌리므로, 6단계에서는 **PR 전체 diff**를 본인이 직접 읽고, §5-1의 위험 기준에 맞는 리뷰를 더합니다.
+- Claude Code가 작성한 코드는 Antigravity가, Antigravity가 작성한 코드는 Claude Code가 검증합니다. Antigravity에서 검증할 때는 Gemini 모델을 고릅니다. Claude 모델을 고르면 같은 회사 모델끼리 검토하게 됩니다. 검증은 1회로 끝내고 반영 여부는 본인이 정합니다. 등급(T1~T3)과 모델 이름은 부록 A에 있습니다.
+- 5단계 `implement`가 마지막에 `code-review`를 자동으로 돌리므로, 6단계에서는 **PR 전체 diff**를 구현하지 않은 에이전트가 교차 검증합니다(§5-1). `implement` 안의 `code-review`는 자체 점검이며 교차 검증을 대신하지 않습니다.
 
 ### 4-2. 스킬 사용 프롬프트
 
@@ -336,7 +337,7 @@ verify
 - **`grill-with-docs`(앱):** `brainstorming`과 같은 단계에서 함께 쓰지 않습니다. 앱은 저장소에 쓰지 못하므로 용어집·ADR 결과를 받아 프로젝트로 옮깁니다.
 - **`research`(앱):** 기술·API 실현 가능성을 1차 자료로 조사합니다. 앱에서 백그라운드 실행이 안 되면 대화로 진행합니다.
 - **`to-spec`(앱):** "이슈 트래커에 게시하지 말고 이 `SPEC.md` 양식대로 마크다운으로만 출력해." 구성(부록 B-1)을 같이 붙여 넣습니다.
-- **`SPEC.md` 교차 검증(3단계, 1회):** 작성한 회사와 다른 회사의 T1에 부록 B-3의 리뷰 프롬프트로 `SPEC.md`만 검토시킵니다.
+- **`SPEC.md` 교차 검증(3단계, 1회):** Gemini로 쓴 초안을 Claude Code(T1)에 주고 부록 B-3의 리뷰 프롬프트로 `SPEC.md`만 검토시킵니다. Claude로 썼다면 Antigravity(Gemini T1)가 검토합니다.
 - **`implement`:** 최신 `main`에서 만든 Task 브랜치(예: `feat/T-02-search-api`)에서 시작하고, Task 위치와 커밋 순서를 함께 줍니다.
 
 ```text
@@ -345,7 +346,7 @@ code-review 단계 전에 verify를 실행해 통과시키고, 통과하면 먼�
 리뷰 지적은 별도 커밋으로 반영해라. 진행 상황과 다음 할 일은 PR 본문에 적어라.
 ```
 
-- **`code-review`:** "main 대비 diff를 루트 `SPEC.md` 기준으로 검토해." Codex에서 쓸 때는 표준·spec 두 축이 따로 나오는지 처음 한 번 확인합니다.
+- **`code-review`:** "main 대비 diff를 루트 `SPEC.md` 기준으로 검토해. 코드는 고치지 마." Antigravity에서 쓸 때는 표준·spec 두 축이 따로 나오는지 처음 한 번 확인합니다.
 - **`improve-codebase-architecture`:** 마일스톤 사이, 코드가 쌓인 뒤에만 씁니다. 후보를 이슈로 등록해 한 번에 하나씩 고칩니다. 보고서는 임시 폴더에 생기므로 저장소 문서를 늘리지 않습니다.
 - **`finishing-a-development-branch`:** 2번(push + PR)만 고르고, 테스트는 `verify`로 돌리라고 지시합니다. 1번은 로컬 `main`에 병합하므로 쓰지 않습니다. 병합은 리뷰 뒤 GitHub의 Squash and merge로 하고, 원격 브랜치는 자동 삭제됩니다.
 
@@ -356,7 +357,7 @@ code-review 단계 전에 verify를 실행해 통과시키고, 통과하면 먼�
 ```text
 /plan AGENTS.md, SPEC.md, docs/architecture.md, api/openapi.yaml을 먼저 읽고 구현 계획을 세워라.
 1. 기능 ID(FR-xxx)별로 화면 → API → DB를 관통하는 작은 Task로 나눠라(수직 분할, 각 Task는 브랜치·PR 하나로 하루~이틀 안에 병합·검증 가능).
-2. 각 Task에 ID(T-NN), 제목, 기능 ID, 구현 에이전트, 검증 모델, Blocked by, 완료 조건(SPEC.md 기준),
+2. 각 Task에 ID(T-NN), 제목, 기능 ID, 구현 에이전트, 검증 에이전트, Blocked by, 완료 조건(SPEC.md 기준),
    확인 방법(단위·통합 테스트, verify, 화면·API), 공통 파일 수정 여부, 변경 위험(낮음·보통·높음)을 적어라.
 3. 공통 기반 Task를 맨 앞에 두고, 에이전트로 병렬 진행 가능한 Task를 표시하라(동시에 최대 2개).
 4. 한 사람이 검토·병합까지 하는 시간을 포함해, 전체 기한에서 거꾸로 계산한 마일스톤·기능 동결일·버퍼를 제안하고 Task를 마일스톤에 배정하라.
@@ -374,15 +375,17 @@ Task 표 양식은 부록 B-4에 있습니다.
 ### 5-1. 완료 판정과 리뷰
 
 - 완료 = `SPEC.md` 완료 조건 + `verify`(로컬·CI) 통과 + 화면·API 동작 확인 + 변경 위험에 맞는 리뷰.
-- 혼자서는 다른 사람의 리뷰를 받을 수 없으므로 아래처럼 대신합니다. 모델이 "문제없다"고 답한 것은 완료의 증거가 아니며, 증거는 실행 결과입니다.
+- 혼자서는 다른 사람의 리뷰를 받을 수 없으므로 Claude Code와 Antigravity가 서로의 결과를 검증합니다. 다른 모델이 "문제없다"고 답한 것은 완료의 증거가 아니며, 증거는 실행 결과입니다.
 
 | 변경 위험 | 예시 | 리뷰 |
 | --- | --- | --- |
 | 낮음 | 문구·스타일, 기능 내부의 작은 수정 | `verify` + 직접 동작 확인 |
-| 보통 | 일반 기능 추가·수정 | 구현과 다른 새 세션에서 `code-review` 1회 + 본인이 PR diff 확인 |
-| 높음 | 인증·결제·개인정보, DB 마이그레이션, 공통 파일, API 계약, 배포 설정 | 다른 회사 모델 리뷰 1회 + 본인이 PR diff 확인 |
+| 보통 | 일반 기능 추가·수정 | `verify` + 구현하지 않은 에이전트가 `code-review` 1회 |
+| 높음 | 인증·결제·개인정보, DB 마이그레이션, 공통 파일, API 계약, 배포 설정 | `verify` + 구현하지 않은 에이전트가 T1 모델로 1회 + 본인이 PR diff 확인 |
 
-- 위험 "높음"의 모델 리뷰만 `docs/reviews/<PR 번호>.md`로 남깁니다(양식은 부록 B-3). 캡스톤 보고서의 "AI 교차 검증 과정" 근거로 그대로 씁니다.
+- **교차 검증 순서:** 구현한 에이전트가 `verify`를 통과시키고 커밋 → 다른 에이전트가 코드를 고치지 않고 지적만 보고 → 구현한 에이전트가 코드로 확인해 맞는 지적만 수정하고 `verify` 재실행 → 본인이 병합. 의견이 갈리면 본인이 정합니다.
+- 화면이 바뀌면 검증하는 에이전트가 브라우저에서 동작도 확인합니다.
+- 위험 "높음"의 교차 검증만 `docs/reviews/<PR 번호>.md`로 남깁니다(양식은 부록 B-3). 캡스톤 보고서의 "AI 교차 검증 과정" 근거로 그대로 씁니다.
 
 ### 5-2. 진행 상태와 PR
 
@@ -434,14 +437,14 @@ Task 표 양식은 부록 B-4에 있습니다.
 
 **하네스**
 - [ ] `SPEC.md`가 테스트 가능한 수준이고 유일한 기준, 맨 위에 기한
-- [ ] 마일스톤과 Task별 구현 에이전트·검증 모델이 `docs/plan.md`에 있고, Task마다 이슈가 있음
+- [ ] 마일스톤과 Task별 구현 에이전트·검증 에이전트가 `docs/plan.md`에 있고, Task마다 이슈가 있음
 - [ ] Task마다 `main`에서 딴 브랜치(`feat/<TaskID>-<요약>`) → PR → Squash and merge → 브랜치 삭제, Task 브랜치에서 `docs/plan.md`를 고치지 않고, 진행 메모는 PR 본문에 있음
 - [ ] API 계약 변경이 코드보다 먼저 반영됨
 - [ ] `AGENTS.md`는 레포에서 알 수 없는 정보만, `CLAUDE.md`는 import + 전용 지침만(H2 양식)
-- [ ] 세 에이전트 모두 규칙·스킬 로딩 확인(Claude Code `/context all` 실행 후 Memory files 목록(안 보이면 확인 문구 테스트))
+- [ ] 두 에이전트 모두 규칙·스킬 로딩 확인(Claude Code `/context all` 실행 후 Memory files 목록(안 보이면 확인 문구 테스트))
 - [ ] guard 막힘/통과 테스트가 작업하는 모든 컴퓨터에서 통과
 - [ ] 단일 `verify`가 모든 OS와 CI에서 동작하고, clone 후 README대로 통과, CI에 `gitleaks` 시크릿 스캔 job이 필수 체크로 있음
-- [ ] 완료 판정이 실행 결과 기반, 모델 교차 검증은 정해진 시점에 1회
+- [ ] 완료 판정이 실행 결과 기반, 위험 "보통" 이상은 구현하지 않은 에이전트가 1회 교차 검증
 - [ ] 반복 제약은 린터·스키마·테스트로 자동 검사, 브랜치 보호(필수 승인 0)·병합 설정(squash만, squash 커밋 메시지 PR 제목·본문, head 브랜치 자동 삭제 켬) 적용
 - [ ] 외부 스킬·MCP는 출처 검토·버전 고정, 비밀값은 설정 파일에 없음
 - [ ] 프로젝트 문서가 §0 표의 범위를 넘지 않음
@@ -454,15 +457,14 @@ Task 표 양식은 부록 B-4에 있습니다.
 
 ### A-1. 모델 등급 매핑
 
-| 등급 | 용도 | Gemini (Antigravity) | Claude (Claude Code · Antigravity) | OpenAI (Codex) |
-| --- | --- | --- | --- | --- |
-| T1 · 상위 추론 | 설계, 복잡한 버그, 중요 리뷰 | Gemini 4 Argon (High) ※1 | Claude Opus 5.5 (High) | GPT-6 Astra ※3 |
-| T2 · 표준 | 일반 구현, 테스트 작성, 일반 리뷰 | Gemini 3.8 Flash (High) | Claude Sonnet 5.5 (High) | GPT-6.1 Sol |
-| T3 · 경량 | 아이디어 초안, 단순·반복 작업 | Gemini 3.8 Flash (Low~Medium) | Claude Haiku 5.5 ※2 | GPT-6 Luna |
+| 등급 | 용도 | Gemini (Antigravity) | Claude (Claude Code · Antigravity) |
+| --- | --- | --- | --- |
+| T1 · 상위 추론 | 설계, 복잡한 버그, 중요 리뷰 | Gemini 4 Argon (High) ※1 | Claude Opus 5.5 (High) |
+| T2 · 표준 | 일반 구현, 테스트 작성, 일반 리뷰 | Gemini 3.8 Flash (High) | Claude Sonnet 5.5 (High) |
+| T3 · 경량 | 아이디어 초안, 단순·반복 작업 | Gemini 3.8 Flash (Low~Medium) | Claude Haiku 5.5 ※2 |
 
 - ※1 플랜 조건은 A-2 참고.
 - ※2 Claude Code 모델 목록(`/model`)에 Haiku 5.5가 없으면 Sonnet 5.5 (`low`)로 대체합니다.
-- ※3 Astra의 플랜별 제공 여부는 Codex `/model`에서 확인합니다. 쓸 수 없으면 아래 대체 규칙을 적용합니다.
 - Gemini T2·T3는 같은 모델(3.8 Flash)을 추론 수준으로 구분합니다.
 
 ### A-2. 플랜별 사용 가능 여부
@@ -472,9 +474,8 @@ Task 표 양식은 부록 B-4에 있습니다.
 | Gemini 4 Argon | Google AI Pro(유료 구독, 무료 체험 제외)·Ultra·Enterprise에서 사용 가능. Pro는 Gemini 3.8 Flash와 별도인 주간 전용 한도가 적용됨. Free·Google AI Plus·Pro 무료 체험은 불가. Antigravity App·CLI·IDE 확장(VS Code 등)에서 사용 가능하며, 단독 실행형 Antigravity IDE에서는 불가 |
 | Gemini 3.8 Flash | 모든 요금제 |
 | Claude Code | 유료 Claude 플랜(Pro·Max·Team·Enterprise) 또는 Anthropic API 키 필요 |
-| Codex (ChatGPT 로그인) | GPT-6.1 Sol은 Plus 이상. Free·Go는 출시 시점 미포함이며 GPT-6 Luna 사용. GPT-5.5는 2026-10-14부로 종료되었으므로 `config.toml` 등에 남아 있으면 교체 |
 
-**대체 규칙:** Gemini T1을 못 쓰면 Claude T1, Codex T1을 못 쓰면 Codex T2를 High로 씁니다. 대체한 결과 구현과 검증이 같은 회사 모델이 되면 남은 다른 회사 모델이 검증합니다. 그것도 안 되면 본인이 직접 검증합니다.
+**대체 규칙:** Gemini T1을 못 쓰면 Gemini T2를 High로 검증에 씁니다. 한쪽 에이전트의 한도가 끝나 교차 검증을 못 하면 위험 "높음"은 한도가 풀릴 때까지 병합하지 않고, "보통"은 본인이 PR diff와 동작을 직접 확인합니다. 같은 에이전트의 재검토는 교차 검증으로 치지 않습니다.
 
 ### A-3. 추론 수준 매핑과 권장값
 
@@ -482,25 +483,24 @@ Task 표 양식은 부록 B-4에 있습니다.
 
 **① 공통 수준 → 도구별 설정값**
 
-| 공통 수준 | Gemini (Antigravity, 3단계) | Claude Code (`/effort`, 5단계) | Codex (최대 6단계) |
-| --- | --- | --- | --- |
-| Low | Low | `low` | Light (CLI: `low`) |
-| Medium | Medium | `medium` | Medium |
-| High | High | `high` | High |
-| 예외 상향 | 없음 (High가 최대) | `xhigh` (Opus 5.5만) | Extra High |
-| 기본 사용 안 함 | — | `max` | Max, Ultra |
+| 공통 수준 | Gemini (Antigravity, 3단계) | Claude Code (`/effort`, 5단계) |
+| --- | --- | --- |
+| Low | Low | `low` |
+| Medium | Medium | `medium` |
+| High | High | `high` |
+| 예외 상향 | 없음 (High가 최대) | `xhigh` (Opus 5.5만) |
+| 기본 사용 안 함 | — | `max` |
 
 - 예외 상향은 High로 2회 이상 실패했거나 아키텍처 결정처럼 판단 비중이 큰 작업에서만 씁니다.
 - Claude Sonnet 5.5는 `xhigh`·`max`로 올리지 않습니다. 그 수준이 필요하면 Opus 5.5 `medium`으로 모델을 전환합니다(비용 대비 성능이 더 좋음).
-- Codex Ultra는 서브에이전트로 작업을 병렬 분할하는 모드이므로, 나눌 수 있는 대형 작업에서만 검토합니다.
 
 **② 등급별 권장 기본값** (워크플로우 표에 추론 수준이 지정된 단계는 표의 값을 우선합니다)
 
-| 등급 | Gemini | Claude | Codex |
-| --- | --- | --- | --- |
-| T1 | Argon Medium (설계·중요 리뷰는 High) | Opus 5.5 `medium` (설계·대규모 리뷰는 `high`, 필요 시 `xhigh`) | Astra Light(`low`)로 시작, 중요 리뷰는 Medium~High |
-| T2 | Flash High | Sonnet 5.5 `medium` (여러 파일에 걸친 기능은 `high`) | Sol 클라이언트 기본값으로 시작, 필요 시 Medium~High |
-| T3 | Flash Low (초안 품질이 부족하면 Medium) | Haiku 5.5 또는 Sonnet 5.5 `low` | Luna High (공식 권장 시작값) |
+| 등급 | Gemini | Claude |
+| --- | --- | --- |
+| T1 | Argon Medium (설계·중요 리뷰는 High) | Opus 5.5 `medium` (설계·대규모 리뷰는 `high`, 필요 시 `xhigh`) |
+| T2 | Flash High | Sonnet 5.5 `medium` (여러 파일에 걸친 기능은 `high`) |
+| T3 | Flash Low (초안 품질이 부족하면 Medium) | Haiku 5.5 또는 Sonnet 5.5 `low` |
 
 ---
 
@@ -542,7 +542,7 @@ AGENTS.md·CLAUDE.md·스킬의 중복과 로딩, DB 마이그레이션, CI와 �
 ```markdown
 # PR <번호> 리뷰
 - 구현: (모델명 · 도구)
-- 검증: (다른 회사 모델명 · 도구)
+- 검증: (구현하지 않은 에이전트의 모델명 · 도구)
 - 변경 위험: 높음 (이유)
 
 | 지적 사항 | 근거 | 심각도 | 반영 여부 | 반영하지 않은 이유 |
@@ -552,9 +552,9 @@ AGENTS.md·CLAUDE.md·스킬의 중복과 로딩, DB 마이그레이션, CI와 �
 ### B-4. Task 표
 
 ```markdown
-| ID | Task | 기능 ID | 구현 에이전트 | 검증 모델 | Blocked by | 완료 조건 · 확인 방법 | 위험 | 이슈 |
+| ID | Task | 기능 ID | 구현 에이전트 | 검증 에이전트 | Blocked by | 완료 조건 · 확인 방법 | 위험 | 이슈 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| T-02 | 검색 화면 → 추천 API | FR-001 | Claude Code | OpenAI T1 | T-01 | 검색 결과 표시 · 통합 테스트, 화면 확인 | 보통 | #4 |
+| T-02 | 검색 화면 → 추천 API | FR-001 | Claude Code | Antigravity | T-01 | 검색 결과 표시 · 통합 테스트, 화면 확인 | 보통 | #4 |
 ```
 
 ### B-5. 최신성 점검
@@ -575,6 +575,5 @@ AGENTS.md, CLAUDE.md, SPEC.md, docs/, 스킬, MCP 설정을 실제 저장소와 
 
 - [vercel-labs/skills](https://github.com/vercel-labs/skills) · [mattpocock/skills](https://github.com/mattpocock/skills) · [AI Hero — Skills](https://www.aihero.dev/skills) · [obra/superpowers](https://github.com/obra/superpowers) · [agent-browser](https://agent-browser.dev/installation)
 - [Claude Code Docs — Memory](https://code.claude.com/docs/en/memory) · [Permissions](https://code.claude.com/docs/en/permissions) · [Hooks](https://code.claude.com/docs/en/hooks) · [Skills](https://code.claude.com/docs/en/skills)
-- [Codex — Config reference](https://learn.chatgpt.com/docs/config-file/config-reference)
 - [OpenAI — Harness engineering](https://openai.com/index/harness-engineering/)
 - [GitHub Docs — GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow) · [Configuring commit squashing for pull requests](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/configuring-commit-squashing-for-pull-requests)
