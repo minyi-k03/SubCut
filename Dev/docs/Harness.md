@@ -1,6 +1,6 @@
 # SubCut 하네스 (1인 개발 플레이북)
 
-> SubCut은 기획·구현·리뷰·병합·배포를 **한 사람(본인)** 이 맡고, 팀원 리뷰 대신 **Claude Code와 Antigravity가 서로 교차 검증**합니다. 이 문서는 캡스톤 플레이북(`03-capstone-project.md`)을 1인 기준으로 고친 것이며, 이전 통합본을 대체합니다.
+> SubCut은 기획·구현·리뷰·병합·배포를 **한 사람(본인)** 이 맡고, 팀원 리뷰 대신 **Claude Code와 Antigravity가 서로 교차 검증**합니다. 이 문서는 캡스톤 플레이북(`03-capstone-project.md`)을 1인 기준으로 고친 새 문서입니다.
 >
 > 이 문서는 작업 방식의 참고 기준입니다. 에이전트가 실제로 따르는 규칙은 `AGENTS.md`이고, 둘이 다르면 `AGENTS.md`가 우선합니다. SubCut의 실제 파일 이름과 아직 적용하지 않은 항목은 §0-1에 있습니다.
 
@@ -451,56 +451,42 @@ Task 표 양식은 부록 B-4에 있습니다.
 
 ---
 
-## 부록 A. 모델·요금제·추론 설정값 (2026-10-21 기준)
+## 부록 A. 모델·요금제·추론 설정값 (2026-12-29 확인)
 
-본문과 워크플로우 표는 등급(T1·T2·T3)과 공통 추론 수준만 사용합니다. 모델이나 요금제, 도구의 추론 단계 명칭이 바뀌면 이 부록만 수정합니다. 이전 통합본의 값을 그대로 옮긴 것이므로 쓰기 전에 각 도구의 `/model`에서 확인하고, 실제 사용한 모델명은 PR 본문에 남깁니다.
+본문과 워크플로우 표는 등급(T1·T2·T3)과 추론 수준만 씁니다. 모델이나 요금제가 바뀌면 이 부록만 고칩니다. 실제 사용한 모델명은 PR 본문에 남깁니다.
 
 ### A-1. 모델 등급 매핑
 
-| 등급 | 용도 | Gemini (Antigravity) | Claude (Claude Code · Antigravity) |
+| 등급 | 용도 | Antigravity | Claude Code |
 | --- | --- | --- | --- |
-| T1 · 상위 추론 | 설계, 복잡한 버그, 중요 리뷰 | Gemini 4 Argon (High) ※1 | Claude Opus 5.5 (High) |
-| T2 · 표준 | 일반 구현, 테스트 작성, 일반 리뷰 | Gemini 3.8 Flash (High) | Claude Sonnet 5.5 (High) |
-| T3 · 경량 | 아이디어 초안, 단순·반복 작업 | Gemini 3.8 Flash (Low~Medium) | Claude Haiku 5.5 ※2 |
+| T1 · 상위 추론 | 설계, 복잡한 버그, 위험 "높음" 검증 | Gemini 4 Carbon | Claude Opus 5.6 |
+| T2 · 표준 | 일반 구현, 테스트 작성, 일반 검증 | Gemini 4 Neon | Claude Sonnet 5.6 |
+| T3 · 경량 | 아이디어 초안, 단순·반복 작업 | Gemini Helium | Claude Haiku 5.5 |
 
-- ※1 플랜 조건은 A-2 참고.
-- ※2 Claude Code 모델 목록(`/model`)에 Haiku 5.5가 없으면 Sonnet 5.5 (`low`)로 대체합니다.
-- Gemini T2·T3는 같은 모델(3.8 Flash)을 추론 수준으로 구분합니다.
+- 등급은 이 프로젝트에서 정한 기준이며 제조사의 공식 등급이 아닙니다.
+- Antigravity에서는 Claude 모델도 고를 수 있습니다. Claude Code가 만든 코드를 검증할 때는 Gemini 모델을 고릅니다. Orchestrator를 쓰면 계획·실행 모델이 모두 Gemini인지 확인합니다.
 
-### A-2. 플랜별 사용 가능 여부
+### A-2. 플랜별 사용 가능 여부와 대체 규칙
 
-| 모델 / 도구 | 사용 조건 (2026-10-21 기준) |
+| 모델 / 도구 | 사용 조건 |
 | --- | --- |
-| Gemini 4 Argon | Google AI Pro(유료 구독, 무료 체험 제외)·Ultra·Enterprise에서 사용 가능. Pro는 Gemini 3.8 Flash와 별도인 주간 전용 한도가 적용됨. Free·Google AI Plus·Pro 무료 체험은 불가. Antigravity App·CLI·IDE 확장(VS Code 등)에서 사용 가능하며, 단독 실행형 Antigravity IDE에서는 불가 |
-| Gemini 3.8 Flash | 모든 요금제 |
-| Claude Code | 유료 Claude 플랜(Pro·Max·Team·Enterprise) 또는 Anthropic API 키 필요 |
+| Gemini 4 Carbon·Neon | Antigravity의 유료 Google AI Pro·Ultra. Free·Plus와 일반 Pro 무료 체험에서는 사용 불가 |
+| Gemini Helium | Antigravity의 모든 플랜 |
+| Claude Code | 유료 Claude 플랜 또는 Anthropic API 키 |
 
-**대체 규칙:** Gemini T1을 못 쓰면 Gemini T2를 High로 검증에 씁니다. 한쪽 에이전트의 한도가 끝나 교차 검증을 못 하면 위험 "높음"은 한도가 풀릴 때까지 병합하지 않고, "보통"은 본인이 PR diff와 동작을 직접 확인합니다. 같은 에이전트의 재검토는 교차 검증으로 치지 않습니다.
+**대체 규칙:** Carbon을 못 쓰면 Neon을 High로, 둘 다 못 쓰면 Helium을 High로 검증에 씁니다. 한쪽 에이전트의 한도가 끝나 교차 검증을 못 하면 위험 "높음"은 한도가 풀릴 때까지 병합하지 않고, "보통"은 본인이 PR diff와 동작을 직접 확인합니다. 같은 에이전트의 재검토는 교차 검증으로 치지 않습니다.
 
-### A-3. 추론 수준 매핑과 권장값
+### A-3. 추론 수준
 
-워크플로우 표의 추론 수준(Low·Medium·High)은 아래 표로 각 도구의 실제 설정값에 대응시킵니다. 도구마다 단계 수와 이름이 다르며, 같은 이름이어도 성능이 1:1로 대응하지는 않습니다.
+| 공통 수준 | Antigravity (Gemini) | Claude Code (`/effort`) | 쓰는 곳 |
+| --- | --- | --- | --- |
+| Low | Low | `low` | 문구 수정, 이름 변경 |
+| Medium | Medium | `medium` (기본값) | 범위가 분명한 일반 구현 |
+| High | High | `high` | 설계, 버그 수정, 교차 검증 |
+| 예외 상향 | Extra (Neon·Helium) | `xhigh` | High로 2회 이상 실패했을 때만 |
 
-**① 공통 수준 → 도구별 설정값**
-
-| 공통 수준 | Gemini (Antigravity, 3단계) | Claude Code (`/effort`, 5단계) |
-| --- | --- | --- |
-| Low | Low | `low` |
-| Medium | Medium | `medium` |
-| High | High | `high` |
-| 예외 상향 | 없음 (High가 최대) | `xhigh` (Opus 5.5만) |
-| 기본 사용 안 함 | — | `max` |
-
-- 예외 상향은 High로 2회 이상 실패했거나 아키텍처 결정처럼 판단 비중이 큰 작업에서만 씁니다.
-- Claude Sonnet 5.5는 `xhigh`·`max`로 올리지 않습니다. 그 수준이 필요하면 Opus 5.5 `medium`으로 모델을 전환합니다(비용 대비 성능이 더 좋음).
-
-**② 등급별 권장 기본값** (워크플로우 표에 추론 수준이 지정된 단계는 표의 값을 우선합니다)
-
-| 등급 | Gemini | Claude |
-| --- | --- | --- |
-| T1 | Argon Medium (설계·중요 리뷰는 High) | Opus 5.5 `medium` (설계·대규모 리뷰는 `high`, 필요 시 `xhigh`) |
-| T2 | Flash High | Sonnet 5.5 `medium` (여러 파일에 걸친 기능은 `high`) |
-| T3 | Flash Low (초안 품질이 부족하면 Medium) | Haiku 5.5 또는 Sonnet 5.5 `low` |
+- Claude Code의 `max`는 기본으로 쓰지 않습니다. 비용이 늘어도 효과가 작을 수 있습니다.
+- 확인한 문서: [Antigravity 모델](https://antigravity.google/docs/models) · [Claude Code 모델 설정](https://code.claude.com/docs/en/model-config)
 
 ---
 
