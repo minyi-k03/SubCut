@@ -492,7 +492,7 @@ SPEC v1.12의 나머지 범위(유료 구독, 직접 등록, SAI, 웹 푸시, �
   - 체험 상세의 '톡캘린더로 알림 받기'·'톡캘린더 알림 끄기', `talk_calendar` 추가 동의, 날짜 수정·종료 시 일정 수정·삭제
   - 화면 아래 운영자 정보(`src/web/app/operator.ts`), 개인정보 처리방침 `/privacy`(`src/web/privacy/policy.ts`)
 - **이번에 하지 않은 것**: 채널 선택과 `REGISTERED` 기록, 해지 확인·결제 확인·늦은 등록 알림의 톡캘린더 등록, 웹 푸시, 권한 승인 전 일반 사용자에게 버튼 숨기기
-- **남은 일**: 처리방침의 D1 저장 지역 기입(Cloudflare 대시보드에서 확인), `0002` 원격 적용과 배포(승인 필요), 앱 멤버 계정으로 등록·수정·삭제 확인, 톡캘린더 권한 신청
+- **남은 일**: 처리방침에 적은 D1 지역(APAC, 2026-12-30 사용자 지정·미확인)을 배포 때 `npx wrangler d1 info subcut-production`의 `running_in_region`으로 확인, `0002` 원격 적용과 배포(승인 필요), 앱 멤버 계정으로 등록·수정·삭제 확인, 톡캘린더 권한 신청
 - **완료 기준**: `tests/trial-tracking/calendar.test.ts`, `tests/http/trial-calendar.test.ts`, `tests/identity/calendar-consent.test.ts`, `tests/adapters/kakao-calendar.test.ts`, `tests/web/trial-calendar.test.ts`, 실제 카카오 계정 확인
 
 ---

@@ -69,7 +69,7 @@ export function privacySections({ name, email }: { name: string; email: string }
       items: [
         '받는 회사: Cloudflare, Inc. (privacyquestions@cloudflare.com)',
         "옮겨지는 정보: '받는 정보와 쓰는 이유'에 적은 정보와 접속할 때의 IP 주소",
-        '나라: 미국을 포함해 Cloudflare가 서버를 두는 나라. 데이터베이스가 있는 지역은 확인하고 있고, 확인하면 이 화면에 적을게요.',
+        '나라: 데이터베이스는 아시아·태평양 지역(APAC)에 있어요. 접속은 미국을 포함해 Cloudflare가 서버를 두는 나라에서 처리될 수 있어요.',
         '때와 방법: 구독컷에 접속하거나 기록을 저장할 때마다 암호화된 인터넷 연결로 보내요.',
         "이유와 기간: 서버와 데이터베이스 운영을 위해서이고, '보관 기간'에 적은 때까지 보관해요.",
         `거부하는 방법: 로그인하지 않거나 삭제를 요청할 수 있어요. 이 경우 체험 등록과 알림은 쓸 수 없어요. ${contact}`,
