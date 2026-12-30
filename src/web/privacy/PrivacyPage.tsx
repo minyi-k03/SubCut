@@ -27,7 +27,6 @@ export function PrivacyPage() {
           </ul>
         </section>
       ))}
-      {OPERATOR.name ? <p className={styles.updated}>개인정보 담당 {OPERATOR.name}</p> : null}
     </article>
   );
 }
