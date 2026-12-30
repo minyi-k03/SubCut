@@ -8,7 +8,7 @@
 | 항목 | 값 |
 | :--- | :--- |
 | Worker | `subcut` → `https://subcut.june18806.workers.dev` |
-| D1 | `subcut-production` (`49fe3ab9-7cba-49b6-8746-e3878dd53388`), 마이그레이션 `0001_p0_init.sql` 적용 |
+| D1 | `subcut-production` (`2eca659d-c85d-441e-bce7-c953db9231c9`, 2026-12-30 새로 생성). 이전 `49fe3ab9-…`는 삭제됨. **마이그레이션 `0001`·`0002`를 아직 적용하지 않음** |
 | Secrets | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `SESSION_SIGNING_KEY`, `KAKAO_TOKEN_ENCRYPTION_KEY` (`src/worker/env.ts`의 필수 4개와 일치) |
 | Cron | `*/10 * * * *`(알림 발송), `10 15 * * *`(`MISSED_BILLED` 배치) |
 | 환경·알림 | `APP_ENV=production`, `NOTIFICATION_MODE=kakao_memo`, `APP_ORIGIN=https://subcut.june18806.workers.dev` |
