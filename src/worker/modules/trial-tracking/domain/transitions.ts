@@ -41,6 +41,8 @@ const TERMINAL: ReadonlySet<TrialStatus> = new Set([
   'BILLED_CONFIRMED',
 ]);
 
+export const isTerminal = (status: TrialStatus): boolean => TERMINAL.has(status);
+
 /**
  * 이벤트가 허용되는 출발 상태 (전이표 한 곳이 단일 출처). 배치처럼 상태를 묻지 않고 한꺼번에 전이하는 호출자가
  * 전이표와 따로 목록을 들고 있지 않게 한다.

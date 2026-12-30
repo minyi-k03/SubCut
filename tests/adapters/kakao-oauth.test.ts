@@ -60,7 +60,11 @@ describe('카카오 OAuth 어댑터 [D-16][V-10][T05]', () => {
     const { fetchImpl } = mockFetch(() => json({}));
 
     const url = new URL(
-      client(fetchImpl).buildAuthorizeUrl({ state: 's.t', redirectUri: REDIRECT_URI }),
+      client(fetchImpl).buildAuthorizeUrl({
+        state: 's.t',
+        redirectUri: REDIRECT_URI,
+        purpose: 'login',
+      }),
     );
 
     expect(`${url.origin}${url.pathname}`).toBe('https://kauth.kakao.com/oauth/authorize');
@@ -69,6 +73,20 @@ describe('카카오 OAuth 어댑터 [D-16][V-10][T05]', () => {
     expect(url.searchParams.get('response_type')).toBe('code');
     expect(url.searchParams.get('state')).toBe('s.t');
     expect(url.searchParams.get('scope')).toBe('profile_nickname,talk_message');
+  });
+
+  it('톡캘린더 추가 동의는 talk_calendar만 요청한다 [S69]', () => {
+    const { fetchImpl } = mockFetch(() => json({}));
+
+    const url = new URL(
+      client(fetchImpl).buildAuthorizeUrl({
+        state: 's.t',
+        redirectUri: REDIRECT_URI,
+        purpose: 'calendar',
+      }),
+    );
+
+    expect(url.searchParams.get('scope')).toBe('talk_calendar');
   });
 
   describe('exchangeCode', () => {

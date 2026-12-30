@@ -17,8 +17,15 @@ export interface KakaoRefreshResult {
   refreshTokenExpiresInSeconds?: number;
 }
 
+/** `login`은 로그인 동의 항목, `calendar`는 톡캘린더 추가 동의만 요청한다 (SPEC §15) */
+export type KakaoConsentPurpose = 'login' | 'calendar';
+
 export interface KakaoOAuthClient {
-  buildAuthorizeUrl(params: { state: string; redirectUri: string }): string;
+  buildAuthorizeUrl(params: {
+    state: string;
+    redirectUri: string;
+    purpose: KakaoConsentPurpose;
+  }): string;
   /** `null`이면 인가 코드가 만료되었거나 올바르지 않다. 그 밖의 API 오류는 throw한다 */
   exchangeCode(params: { code: string; redirectUri: string }): Promise<KakaoTokenSet | null>;
   fetchProfile(accessToken: string): Promise<KakaoProfile>;

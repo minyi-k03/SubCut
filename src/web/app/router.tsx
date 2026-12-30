@@ -13,6 +13,7 @@ import { StudentPage } from '../student/StudentPage';
 import { RefundTemplatePage } from '../trials/RefundTemplatePage';
 import { TrialDetail } from '../trials/TrialDetail';
 import { MePage } from '../me/MePage';
+import { PrivacyPage } from '../privacy/PrivacyPage';
 import { TrialsPage } from '../trials/TrialsPage';
 import { Layout } from './Layout';
 import { NotFound } from './NotFound';
@@ -31,6 +32,8 @@ export const router = createBrowserRouter([
       { path: 'lounge', element: <LoungePage /> },
       // 헤더 프로필 메뉴의 '개인정보'(읽기 전용). 설정 변경·탈퇴는 T29·T24 보류
       { path: 'me', element: <MePage /> },
+      // 개인정보 처리방침. 로그인 없이 볼 수 있다 (SPEC §15)
+      { path: 'privacy', element: <PrivacyPage /> },
       // 학생 혜택(eduBenefit)이 있는 서비스 모음 (SPEC 스토리 5, T64)
       { path: 'student', element: <StudentPage /> },
       // `/trials/:id`는 BILLING_CHECK 알림의 도착지이기도 하다 (architecture §5.5)

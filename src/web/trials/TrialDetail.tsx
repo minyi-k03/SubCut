@@ -14,6 +14,7 @@ import ticket from '../ui/ticket.module.css';
 import { canEdit } from './actions';
 import { AlternativeMatchBanner } from './AlternativeMatchBanner';
 import { useTrial, type TrialRecordView } from './api';
+import { CalendarPanel } from './CalendarPanel';
 import { EditDatesSheet } from './EditDatesSheet';
 import { statusBadge } from './labels';
 import { railMarks } from './rail';
@@ -131,6 +132,8 @@ function DetailBody({ record }: { record: TrialRecordView }) {
           ) : null
         }
       />
+
+      <CalendarPanel record={record} ended={ended} />
 
       <AlternativeMatchBanner record={record} />
 

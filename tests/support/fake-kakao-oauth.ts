@@ -1,4 +1,5 @@
 import type {
+  KakaoConsentPurpose,
   KakaoOAuthClient,
   KakaoProfile,
   KakaoRefreshResult,
@@ -24,10 +25,19 @@ export class FakeKakaoOAuthClient implements KakaoOAuthClient {
     this.grants.set(code, { profile, scopes });
   }
 
-  buildAuthorizeUrl({ state, redirectUri }: { state: string; redirectUri: string }): string {
+  buildAuthorizeUrl({
+    state,
+    redirectUri,
+    purpose,
+  }: {
+    state: string;
+    redirectUri: string;
+    purpose: KakaoConsentPurpose;
+  }): string {
     const url = new URL('https://kakao.test/oauth/authorize');
     url.searchParams.set('state', state);
     url.searchParams.set('redirect_uri', redirectUri);
+    url.searchParams.set('purpose', purpose);
     return url.toString();
   }
 

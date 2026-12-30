@@ -6,6 +6,7 @@ import {
   toBase64Url,
 } from '../../../platform/crypto';
 import { DomainError } from '../../../platform/errors';
+import type { KakaoConsentPurpose } from '../../../ports/kakao-oauth';
 import { isInternalPath } from './return-to';
 
 export const STATE_TTL_MS = 10 * 60 * 1000;
@@ -13,6 +14,7 @@ export const STATE_TTL_MS = 10 * 60 * 1000;
 interface StatePayload {
   nonce: string;
   returnTo: string;
+  purpose: KakaoConsentPurpose;
   /** 만료 시각(epoch ms) */
   exp: number;
 }
@@ -26,6 +28,7 @@ export interface LoginState {
   /** state에 서명해 넣은 nonce. 로그인을 시작한 브라우저의 쿠키 값과 같아야 한다 */
   nonce: string;
   returnTo: string;
+  purpose: KakaoConsentPurpose;
 }
 
 /**
@@ -36,9 +39,10 @@ export async function signLoginState(
   secret: string,
   returnTo: string,
   nowMs: number,
+  purpose: KakaoConsentPurpose = 'login',
 ): Promise<{ state: string; nonce: string }> {
   const nonce = randomToken(16);
-  const payload: StatePayload = { nonce, returnTo, exp: nowMs + STATE_TTL_MS };
+  const payload: StatePayload = { nonce, returnTo, purpose, exp: nowMs + STATE_TTL_MS };
   const body = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   return { state: `${body}.${await hmacSign(secret, body)}`, nonce };
 }
@@ -59,9 +63,10 @@ export async function verifyLoginState(
   } catch {
     throw invalidLoginState();
   }
-  const { nonce, returnTo, exp } = payload;
+  const { nonce, returnTo, purpose, exp } = payload;
   if (typeof exp !== 'number' || exp < nowMs) throw invalidLoginState();
   if (typeof returnTo !== 'string' || !isInternalPath(returnTo)) throw invalidLoginState();
   if (typeof nonce !== 'string' || nonce === '') throw invalidLoginState();
-  return { nonce, returnTo };
+  // 배포 직전에 만들어진 state에는 목적이 없다. 그때는 로그인뿐이었다
+  return { nonce, returnTo, purpose: purpose === 'calendar' ? 'calendar' : 'login' };
 }

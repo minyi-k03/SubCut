@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import type { components, paths } from '../../shared/api-types';
 import { apiFetch } from '../api/client';
 import type { TrialRecordView } from '../catalog/api';
+import type { TrialCalendar } from './calendar';
 import { commandRequest } from './commands';
 import type { UpdateBody } from './edit-request';
 import type { ExitReason } from './labels';
@@ -83,5 +84,31 @@ export function useUpdateTrial(trialRecordId: string) {
         body,
       }),
     onSuccess: refresh,
+  });
+}
+
+const calendarKey = (trialRecordId: string) => [...TRIALS_KEY, 'calendar', trialRecordId] as const;
+const calendarPath = (trialRecordId: string) =>
+  `/api/trials/${encodeURIComponent(trialRecordId)}/calendar-event`;
+
+/** 톡캘린더 알림 상태 (SPEC §26). 바뀐 내용은 응답 뒤에 반영되므로 잠깐 동안만 다시 물어본다 */
+export function useTrialCalendar(trialRecordId: string) {
+  return useQuery({
+    queryKey: calendarKey(trialRecordId),
+    queryFn: () => apiFetch<TrialCalendar>(calendarPath(trialRecordId)),
+    refetchInterval: (query) =>
+      query.state.data?.state === 'OUT_OF_SYNC' && query.state.dataUpdateCount < 6 ? 2000 : false,
+  });
+}
+
+/** 톡캘린더 알림 켜기(`register`, 어긋난 일정을 다시 맞출 때도 쓴다)와 끄기(`remove`) */
+export function useCalendarCommand(trialRecordId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (kind: 'register' | 'remove') =>
+      apiFetch<TrialCalendar>(calendarPath(trialRecordId), {
+        method: kind === 'register' ? 'POST' : 'DELETE',
+      }),
+    onSuccess: (calendar) => queryClient.setQueryData(calendarKey(trialRecordId), calendar),
   });
 }

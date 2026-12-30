@@ -481,6 +481,22 @@
 
 ---
 
+## v1.12: 알림 채널 교체 (SPEC §26)
+
+SPEC v1.12의 나머지 범위(유료 구독, 직접 등록, SAI, 웹 푸시, 첫 접속 화면)는 아직 TASK로 나누지 않았습니다.
+
+### T70 톡캘린더로 알림 받기와 심사 준비 화면 — `진행 (구현·자동 테스트 완료, 배포와 실제 카카오 확인 대기)`
+- **근거**: SPEC §15·§26, S69 일부, V-25 중 톡캘린더 일정 수정·삭제와 등록 실패 처리. 2026-12-30 사용자 승인(새 표, openapi, 화면 3가지)
+- **선행**: T05, T14, T16, T17
+- **내용**: 설계는 [architecture §5.10](architecture.md)
+  - 체험 상세의 '톡캘린더로 알림 받기'·'톡캘린더 알림 끄기', `talk_calendar` 추가 동의, 날짜 수정·종료 시 일정 수정·삭제
+  - 화면 아래 운영자 정보(`src/web/app/operator.ts`), 개인정보 처리방침 `/privacy`(`src/web/privacy/policy.ts`)
+- **이번에 하지 않은 것**: 채널 선택과 `REGISTERED` 기록, 해지 확인·결제 확인·늦은 등록 알림의 톡캘린더 등록, 웹 푸시, 권한 승인 전 일반 사용자에게 버튼 숨기기
+- **남은 일**: 운영자 이름·문의 이메일 입력, `0002` 원격 적용과 배포(승인 필요), 앱 멤버 계정으로 등록·수정·삭제 확인, 톡캘린더 권한 신청
+- **완료 기준**: `tests/trial-tracking/calendar.test.ts`, `tests/http/trial-calendar.test.ts`, `tests/identity/calendar-consent.test.ts`, `tests/adapters/kakao-calendar.test.ts`, `tests/web/trial-calendar.test.ts`, 실제 카카오 계정 확인
+
+---
+
 ## P1: 양면 시장 (착수 전 D-12와 FN §1 P1 `[제안]` 확정)
 
 | TASK | 내용 | 근거 | 선행 | 완료 기준 |

@@ -3,10 +3,12 @@ import { DomainError } from '../../../platform/errors';
 import { newId } from '../../../platform/id';
 import { toUtcInstant, type UtcInstant } from '../../../../shared/kst-date';
 import type { IdentityDeps } from '../deps';
+import type { KakaoConsentPurpose } from '../../../ports/kakao-oauth';
 import { invalidLoginState, signLoginState, verifyLoginState } from '../domain/login-state';
 import { isInternalPath } from '../domain/return-to';
 import { SESSION_TTL_MS } from '../domain/session-policy';
-import { upsertKakaoToken } from '../infra/kakao-token-repo';
+import { findKakaoToken, upsertKakaoToken } from '../infra/kakao-token-repo';
+import { TALK_CALENDAR_SCOPE } from './kakao-token';
 import { insertSession } from '../infra/session-repo';
 import { upsertUserByKakaoId } from '../infra/user-repo';
 
@@ -15,11 +17,13 @@ const DEFAULT_RETURN_TO = '/';
 export interface StartKakaoLoginInput {
   returnTo?: string;
   redirectUri: string;
+  /** 생략하면 로그인. `calendar`는 톡캘린더 추가 동의다 */
+  purpose?: KakaoConsentPurpose;
 }
 
 export async function startKakaoLogin(
   deps: IdentityDeps,
-  { returnTo = DEFAULT_RETURN_TO, redirectUri }: StartKakaoLoginInput,
+  { returnTo = DEFAULT_RETURN_TO, redirectUri, purpose = 'login' }: StartKakaoLoginInput,
 ): Promise<{ authorizeUrl: string; nonce: string }> {
   if (!isInternalPath(returnTo)) {
     throw new DomainError('VALIDATION_FAILED', 'returnTo는 내부 경로여야 합니다', {
@@ -31,9 +35,10 @@ export async function startKakaoLogin(
     deps.sessionSigningKey,
     returnTo,
     deps.clock.now().getTime(),
+    purpose,
   );
   // nonce는 호출자(HTTP 계층)가 로그인을 시작한 브라우저의 쿠키에 심는다 (로그인 CSRF 방어)
-  return { authorizeUrl: deps.kakao.buildAuthorizeUrl({ state, redirectUri }), nonce };
+  return { authorizeUrl: deps.kakao.buildAuthorizeUrl({ state, redirectUri, purpose }), nonce };
 }
 
 export interface LoginWithKakaoInput {
@@ -56,11 +61,11 @@ export async function loginWithKakao(
   { code, state, nonce, redirectUri }: LoginWithKakaoInput,
 ): Promise<LoginResult> {
   const now = deps.clock.now();
-  const { nonce: stateNonce, returnTo } = await verifyLoginState(
-    deps.sessionSigningKey,
-    state,
-    now.getTime(),
-  );
+  const {
+    nonce: stateNonce,
+    returnTo,
+    purpose,
+  } = await verifyLoginState(deps.sessionSigningKey, state, now.getTime());
   // 다른 브라우저에서 시작된 state(공격자가 받은 URL)로는 로그인을 완료할 수 없다
   if (nonce === undefined || nonce !== stateNonce) throw invalidLoginState();
 
@@ -79,14 +84,14 @@ export async function loginWithKakao(
     nowIso: toUtcInstant(now),
   });
 
-  // 가장 최근 로그인의 동의 범위로 갱신한다. talk_message 동의를 철회하면 발송 대상에서 빠진다.
+  const previousScopes = (await findKakaoToken(deps.db, user.id))?.scopes ?? [];
   await upsertKakaoToken(deps.db, {
     userId: user.id,
     refreshTokenEncrypted: await encryptAesGcm(deps.tokenEncryptionKey, tokens.refreshToken),
     refreshTokenExpiresAt: toUtcInstant(
       new Date(now.getTime() + tokens.refreshTokenExpiresInSeconds * 1000),
     ),
-    scopes: tokens.scopes,
+    scopes: mergeScopes(purpose, previousScopes, tokens.scopes),
     updatedAt: toUtcInstant(now),
   });
 
@@ -100,4 +105,20 @@ export async function loginWithKakao(
   });
 
   return { sessionToken, expiresAt, returnTo };
+}
+
+/**
+ * 저장할 동의 범위. 로그인과 톡캘린더 추가 동의는 서로 다른 항목만 요청하므로, 이번에 묻지 않은 항목이 응답에
+ * 없다고 지우지 않는다. 물어본 항목은 응답을 따른다(로그인에서 talk_message를 철회하면 발송 대상에서 빠진다).
+ * 남겨 둔 동의가 카카오에서 이미 철회됐다면 호출할 때 동의 없음(-402)으로 드러난다.
+ */
+function mergeScopes(
+  purpose: KakaoConsentPurpose,
+  previous: readonly string[],
+  granted: readonly string[],
+): string[] {
+  const notAsked = previous.filter((scope) =>
+    purpose === 'calendar' ? scope !== TALK_CALENDAR_SCOPE : scope === TALK_CALENDAR_SCOPE,
+  );
+  return [...new Set([...notAsked, ...granted])];
 }
