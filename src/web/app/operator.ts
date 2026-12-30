@@ -3,6 +3,6 @@
  * 누구나 볼 수 있으므로 운영자가 공개하기로 정한 이름과 문의 이메일만 적는다.
  */
 export const OPERATOR = {
-  name: '',
-  email: '',
+  name: '고용민',
+  email: 'june18806@gmail.com',
 };
