@@ -34,7 +34,7 @@
         {
           "binding": "DB",
           "database_name": "subcut-production",
-          "database_id": "49fe3ab9-7cba-49b6-8746-e3878dd53388",
+          "database_id": "2eca659d-c85d-441e-bce7-c953db9231c9",
           "migrations_dir": "migrations",
         },
       ],
