@@ -98,6 +98,25 @@ DELETE FROM partners WHERE id LIKE 'seed-partner-%';
 - 위 5문장을 파일로 저장해 `npx wrangler d1 execute DB --env production --remote --file <파일>`로 실행한다. 정리용 npm 스크립트는 만들지 않았다(코드 변경이라 별도 승인 대상).
 - 제거 뒤 `/api/catalog`가 비어 있는지, 실제 사용자 로그인이 정상인지 확인한다.
 
+## 5-2. 이용자의 삭제 요청 처리 — [승인] (원격 D1 삭제, T24 회원 탈퇴 구현 전까지)
+
+처리방침에 "본인인지 확인하고 10일 안에 결과를 알려 드린다"고 적었으므로, 문의 이메일로 삭제 요청이 오면 이 절차로 처리한다. 근거는 개인정보 보호법 제36조, 시행령 제43조(결과 통지 10일)다. 아래 삭제는 마이그레이션 `0001`·`0002`를 적용한 임시 로컬 D1에서 실행해, 그 사용자의 행만 지워지고 다른 사용자의 행은 남는 것을 확인했다(2026-12-30). 원격에서는 실행하지 않았다.
+
+1. **본인 확인**: 카카오 닉네임, 가입한 날, 등록한 체험 이름을 물어 아래 조회 결과와 맞는지 본다. 하나라도 다르거나 후보가 둘 이상이면 지우지 않고 더 묻는다. 주민등록번호나 신분증은 받지 않는다.
+
+```
+npx wrangler d1 execute DB --env production --remote --command "SELECT u.id, u.nickname, u.created_at, c.name FROM users u LEFT JOIN trial_records t ON t.user_id = u.id LEFT JOIN catalog_items c ON c.id = t.catalog_item_id WHERE u.nickname = '<닉네임>' AND u.id NOT LIKE 'seed-%'"
+```
+
+2. **톡캘린더 일정**: 요청한 사람에게 먼저 체험 상세에서 '톡캘린더 알림 끄기'를 눌러 달라고 한다. 기록을 지운 뒤에는 구독컷이 일정을 지울 수 없어 톡캘린더에서 직접 지워야 한다.
+3. **삭제**: `<사용자 ID>`는 1번에서 확인한 `u.id`다. 순서를 바꾸지 않는다. 로그인 정보·카카오 토큰·알림 기록·해지 이유·일정 번호는 함께 지워진다.
+
+```
+npx wrangler d1 execute DB --env production --remote --command "DELETE FROM featured_events WHERE user_id = '<사용자 ID>'; DELETE FROM broken_link_reports WHERE user_id = '<사용자 ID>'; DELETE FROM trial_records WHERE user_id = '<사용자 ID>'; DELETE FROM users WHERE id = '<사용자 ID>';"
+```
+
+4. **알리기**: 요청받은 날부터 10일 안에 결과를 답장한다. 자동 백업에는 최대 30일 남는다는 점도 알린다. 닉네임이나 이메일을 저장소 문서에 적지 않는다.
+
 ## 6. 관리자 승격 — [승인] (원격 D1 쓰기, 선택)
 
 먼저 production 사이트에서 카카오 로그인을 한 번 한 뒤 실행한다.
