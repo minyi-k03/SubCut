@@ -46,7 +46,7 @@
 ## 2. 디렉터리 구조 `[제안]`
 
 ```
-Dev/
+./                            # 저장소 루트
   package.json  tsconfig.json  tsconfig.worker.json  tsconfig.web.json
   wrangler.jsonc  vite.config.ts  vitest.config.ts  eslint.config.js
   migrations/                 # D1 스키마는 이 파일들로만 변경 (§17)

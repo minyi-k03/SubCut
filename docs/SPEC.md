@@ -1,7 +1,7 @@
 # 구독컷 (SubCut) 요구사항 명세서 (v1.11 - 발표용 범위 반영본)
 
 > **Triage Label**: `ready-for-agent` `[v1.9]` (워크플로우 2단계 구현 계획부터 착수 가능. 남은 `[결정 필요]` 항목은 Further Notes §7의 결정 시점에 확정하며, 그 전에는 해당 작업을 시작하지 않습니다.)  
-> **기준 문서** `[v1.9]`: `Glossary.md` (`Dev/Glossary.md`, 구독컷 도메인 용어집 v1.4, 4장에 `ADR-0001` ~ `ADR-0005` 요약 포함). ADR을 별도 디렉터리(`docs/adr/` 등)로 분리하면 이 줄의 경로를 함께 고칩니다.  
+> **기준 문서** `[v1.9]`: `Glossary.md` (`docs/Glossary.md`, 구독컷 도메인 용어집 v1.4, 4장에 `ADR-0001` ~ `ADR-0005` 요약 포함). ADR을 별도 디렉터리(`docs/adr/` 등)로 분리하면 이 줄의 경로를 함께 고칩니다.  
 > **기준 우선순위** `[v1.9]`: 요구사항과 동작이 용어집·ADR과 다르면 이 SPEC이 우선합니다. 용어 정의는 Further Notes §2에 따라 용어집 v1.5로 동기화합니다. 차이가 발견되면 구현 에이전트는 추측하지 않고 보고합니다.  
 > **v1.11 변경 요약** (2026-10-27, 발표 일정 반영): 발표일(2026-12-09)과 1인 개발 조건에 맞춰 발표용 범위를 확정했습니다(`docs/implementation-plan.md` §7). 사업자 미등록으로 알림톡을 쓸 수 없어, 발표용 알림 채널을 카카오 '나에게 보내기' 메시지 API로 정했고(D-16), 발표용 B2B 화면 4종을 실데이터 단순 집계로 만들기로 정했습니다(D-17). D-02(MVP 성공 기준)를 발표용 기준으로 바꿨습니다. 변경 위치는 `[v1.11]`로 표시했습니다.  
 > **v1.10 변경 요약** (2026-10-23, 워크플로우 2단계 구현 계획): D-06(API 계약은 `api/openapi.yaml`에서 정의), D-07(React + Vite SPA, `docs/adr/ADR-0008-cloudflare-stack-and-frontend.md`), D-09(`MISSED_BILLED` 카드에 '다음 달 결제 막기' 추가) 및 구현 계획 중 발견한 SPEC 갭 G2(`StartCancelAttemptResult.forcedChannel` 추가)·G3(`CANCEL_ATTEMPTED` 재예약 시 당일 해지 확인 알림 규칙 적용)·G4(`escapeLink` 딥링크 허용 스킴 설정)·G5(발송 시각 변경은 신규·재예약 슬롯부터 적용)·G6(`User.nickname` 선택 필드 추가)를 확정해 반영했습니다. 아키텍처는 `docs/architecture.md`, 작업 분할은 `docs/tasks.md`에 있습니다. Testing Decisions에 G3·G4·G5 검증 항목을 추가했습니다. 변경 위치는 `[v1.10]`으로 표시했습니다.  

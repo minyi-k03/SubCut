@@ -154,7 +154,7 @@ T01 → T02 → T03 → T04 → T05 → T06 → T09 ─┐
 
 예상 시간은 사람이 지시·검토·수정하는 시간의 추정치이며, 총 약 135~140시간(주 약 24시간)입니다. 주 20시간만 쓰면 T62와 간소화 항목부터 줄입니다(§7.6).
 
-스킬 열은 TASK별로 쓸 프로젝트 Skill을 정리한 것입니다(`Dev/.agents/skills/`에 설치된 Skill, AGENTS §5).
+스킬 열은 TASK별로 쓸 프로젝트 Skill을 정리한 것입니다(`.agents/skills/`에 설치된 Skill, AGENTS §5).
 - **공통**: 서버 TASK는 `tdd`로 구현하고, 모든 TASK는 끝낼 때 `verification-before-completion`과 `code-review`를 씁니다. 테스트가 실패하거나 버그가 나오면 `systematic-debugging`을 씁니다. 공개 인터페이스·`openapi.yaml` 변경처럼 사전 승인이 필요한 TASK는 `writing-plans`로 계획을 씁니다.
 - **열에 적힌 것은 TASK 특화 Skill입니다.** 라이브러리·외부 API 문서(Hono, zod, TanStack Query, 카카오 메시지 API)는 Skill 대신 `context7`로 조회합니다.
 - **설치가 필요한 Skill**: `wrangler`(`cloudflare/skills@wrangler`, 11/17 주 시험 배포 전), `agent-browser`(스킬은 2026-10-31 `vercel-labs/agent-browser`, Apache-2.0에서 재설치 완료. 스킬은 사용 안내일 뿐이라 브라우저를 조종하는 프로그램(CLI)은 쓰기 전에 따로 설치해야 하며, 11/24 주 전에 프로젝트 의존성 또는 `npx` 중 방식을 정합니다). 설치는 사용자 승인 후 AGENTS §5 절차로 합니다.

@@ -25,6 +25,9 @@ export default tseslint.config(
       'src/shared/api-types.ts',
       '.agents',
       '.claude',
+      // 저장소 루트에 두는 로컬 기획·목업 자료 (커밋하지 않음, AGENTS.md §3)
+      '목업html',
+      '시장분석,사용자분석',
     ],
   },
   js.configs.recommended,

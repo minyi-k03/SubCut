@@ -8,7 +8,7 @@
 - **목적**: 대학생·청년층이 신용카드 연동 없이 무료체험을 1초 간편 등록(Auto-fill)해 `SafeEndDate` 기준으로 추적·해지(`EscapeBridge`·`ExitPoll`)하도록 돕고, B2B 파트너사에 체험단 유입 채널과 `ChurnReport`를 제공하는 양면 시장 웹 서비스다.
 - **핵심 기능**: 사전 검증된 카탈로그 탐색, 1초 간편 등록(Auto-fill), `SafeEndDate` 기준 카카오톡 알림 3종(발표용은 카카오 '나에게 보내기', 사업자 등록 후 알림톡, `D-16`), `EscapeBridge` 경유 해지와 `ExitPoll`, 사후 구제(`RefundTemplate`), `SponsoredTrial`·`AlternativeMatch`·`ChurnReport`.
 - **작업 전 필수**: 작업 착수 전 `SPEC.md`(v1.11), `Glossary.md`(v1.4), `docs/architecture.md`, `docs/tasks.md`의 관련 절과 담당 TASK를 읽는다. 2026-12-09 발표까지는 `docs/implementation-plan.md` §7의 발표용 범위·일정·에이전트 담당 구분을 따른다.
-- **현재 파일 구성** (`Dev/` 작업 공간 기준):
+- **현재 파일 구성** (저장소 루트 기준):
 
 | 경로 | 내용 |
 | :--- | :--- |
@@ -21,9 +21,9 @@
 | `docs/implementation-plan.md` | 단계별 마일스톤(M0~M10), 크리티컬 패스, 비코드 병행 작업(N1~N8), **§7 발표용 범위·주차별 일정·에이전트 담당 구분·TASK별 사용 Skill** |
 | `docs/tasks.md` | 구현 작업 분할(T00~T52, 발표용 T34·T35·T60~T63) 및 스토리·검증 항목 추적표 |
 | `docs/adr/ADR-0008-cloudflare-stack-and-frontend.md` | Cloudflare 단일 Worker, React + Vite SPA(`D-07`), Hono·zod·Vitest 채택 기록 |
-| `../목업html/`, `../시장분석,사용자분석/`, `../index*.html` | 이전 정적 목업·기획 자료. 구독컷 애플리케이션 구현 코드가 아니다 |
+| `목업html/`, `시장분석,사용자분석/`, 루트 `index*.html` (커밋하지 않는 로컬 자료) | 이전 정적 목업·기획 자료. 구독컷 애플리케이션 구현 코드가 아니다 |
 
-- **Git**: 저장소 루트는 상위 폴더 `디지털창업서비스기획과마케팅/`이고 구독컷 개발 폴더는 `Dev/`다. 작업 때마다 `git status`로 상태를 확인한다.
+- **Git**: 저장소 루트가 곧 구독컷 개발 폴더다(2026-12-29에 `Dev/`의 내용을 루트로 옮겼다). 작업 때마다 `git status`로 상태를 확인한다.
 - **기술 스택 및 개발 환경** (`SPEC.md` §17, `ADR-0008` 확정): Cloudflare Workers(단일 워커에서 API + 정적 자산 제공), TypeScript, React + Vite SPA(`D-07`), Hono, zod, Cloudflare D1, Cloudflare R2, Cron Trigger(10분 주기 알림 발송, 매일 15:10 UTC `MISSED_BILLED` 배치). 발표(2026-12-09) 전까지 Cloudflare production 환경에 최종 배포하는 것이 필수다(`docs/implementation-plan.md` §7, T32). 2026-12-04에 production 최종 배포(T32)를 마쳤고, 발표용 범위의 TASK가 구현·배포된 상태다. 보류 TASK(T11·T12·T24·T29·T31)와 현재 진행 상태는 `docs/tasks.md`·`docs/progress.md`를 따른다.
 
 ## 2. Source of Truth
@@ -68,7 +68,7 @@
    - '나에게 보내기' 어댑터(T34)는 디스패처(T17)와 카카오 로그인(T05) 뒤에 구현한다.
    - `ChurnReport`·`AlternativeMatch`는 `ExitPollResponse`·`FeaturedEvent` 뒤에 구현한다. 정식 버전은 T45·T51(T14·T44 뒤), 발표용은 T62·T63(T14·T60 뒤)이다.
 6. 기존 사용자 변경 사항을 보존한다.
-   - 상위 폴더의 untracked 파일(루트 `index*.html`, `목업html/`, `시장분석,사용자분석/`, `.vscode/`)을 요청 없이 수정·삭제하지 않는다.
+   - 저장소 루트의 untracked 파일(`index*.html`, `목업html/`, `시장분석,사용자분석/`, `.vscode/`)을 요청 없이 수정·삭제하지 않는다.
    - `git reset --hard`, `git clean`, 강제 push, 요청 없는 commit·push를 하지 않는다.
 
 ## 4. Architecture and Coding Rules
@@ -119,11 +119,11 @@
 - 작업 목적에 맞는 설치된 Skill만 골라 해당 `SKILL.md`를 읽고 따르며, 상세 절차를 이 문서에 옮겨 적지 않는다.
 - **필수 호출**: 구현은 `tdd`를 따르고, 완료 보고 전에는 `verification-before-completion`을 따르며, 리뷰는 `code-review`를 쓴다.
 - **Skill 위치와 설치**:
-  - 프로젝트 Skill의 원본은 `Dev/.agents/skills/<skill>/SKILL.md` 한 곳이다. Antigravity는 이 경로를 읽고, Claude Code는 `Dev/.claude/skills/<skill>`(원본을 가리키는 Junction)로 읽는다. 두 에이전트에서 인식되는 것을 확인했다. Codex·Gemini CLI도 `.agents/skills/`를 읽는 것으로 알려져 있으나 이 프로젝트에서는 확인하지 않았다.
+  - 프로젝트 Skill의 원본은 `.agents/skills/<skill>/SKILL.md` 한 곳이다. Antigravity는 이 경로를 읽고, Claude Code는 `.claude/skills/<skill>`(원본을 가리키는 Junction)로 읽는다. 두 에이전트에서 인식되는 것을 확인했다. Codex·Gemini CLI도 `.agents/skills/`를 읽는 것으로 알려져 있으나 이 프로젝트에서는 확인하지 않았다.
   - 전역(`~/.claude/skills`, `~/.agents/skills`, `~/.gemini/config/skills`)에는 `find-skills`만 둔다. 같은 이름이 전역과 프로젝트에 모두 있으면 한쪽이 가려질 수 있으므로 프로젝트 Skill은 전역에 설치하지 않는다.
-  - 새 프로젝트 전용 Skill은 `find-skills`로 찾고, 설치 전에 `SKILL.md`를 읽어 검토한 뒤 `Dev/`에서 `npx skills add <owner/repo> --skill <name> -y`(`-g` 없이)로 설치한다. 의존성 설치에 해당하므로 사용자 승인 후에만 설치하고, 설치 후 `skills-lock.json`을 갱신해 커밋한다. `skills` CLI 1.9.0부터 잠금 파일이 v2 형식(해시 계산 방식 변경)이므로, 설치 후 `computedHash`가 빈 항목이 없는지 확인한다. 빈 값은 복원 시 무결성 검증이 빠진다는 뜻이다.
+  - 새 프로젝트 전용 Skill은 `find-skills`로 찾고, 설치 전에 `SKILL.md`를 읽어 검토한 뒤 저장소 루트에서 `npx skills add <owner/repo> --skill <name> -y`(`-g` 없이)로 설치한다. 의존성 설치에 해당하므로 사용자 승인 후에만 설치하고, 설치 후 `skills-lock.json`을 갱신해 커밋한다. `skills` CLI 1.9.0부터 잠금 파일이 v2 형식(해시 계산 방식 변경)이므로, 설치 후 `computedHash`가 빈 항목이 없는지 확인한다. 빈 값은 복원 시 무결성 검증이 빠진다는 뜻이다.
   - **Skill 파일은 커밋하지 않는다.** 서드파티 Skill은 MIT·Apache-2.0 등 각자의 라이선스(저작권 고지 포함 의무)가 있고 저장소에 라이선스 파일이 없는 경우가 많아, 재배포 대신 출처와 해시만 `skills-lock.json`에 기록한다. `.agents/skills/`와 `.claude/skills/`는 `.gitignore`로 제외한다.
-  - **새 PC·clone 후 복원**: `Dev/`에서 `npx skills experimental_install`을 실행하면 `.agents/skills/`가 복원된다. 임시 폴더에서 잠금 파일만 복사해 실행했을 때 14개(잠금 파일의 전체 항목)가 복원되고 `.claude/skills/` 연결(Junction)도 함께 만들어졌다(2026-11-25, `skills` CLI 1.9.0). 연결이 빠진 Skill이 있으면 `New-Item -ItemType Directory -Force .claude\skills | Out-Null; Get-ChildItem .agents\skills -Directory | ForEach-Object { if (-not (Test-Path ".claude\skills\$($_.Name)")) { New-Item -ItemType Junction -Path ".claude\skills\$($_.Name)" -Target $_.FullName | Out-Null } }`로 보충한다. 출처가 없는 Skill 4개는 복원 대상이 아니므로 아래 규칙을 따른다. 끝나면 새 대화에서 Skill이 보이는지 확인한다.
+  - **새 PC·clone 후 복원**: 저장소 루트에서 `npx skills experimental_install`을 실행하면 `.agents/skills/`가 복원된다. 임시 폴더에서 잠금 파일만 복사해 실행했을 때 14개(잠금 파일의 전체 항목)가 복원되고 `.claude/skills/` 연결(Junction)도 함께 만들어졌다(2026-11-25, `skills` CLI 1.9.0). 연결이 빠진 Skill이 있으면 `New-Item -ItemType Directory -Force .claude\skills | Out-Null; Get-ChildItem .agents\skills -Directory | ForEach-Object { if (-not (Test-Path ".claude\skills\$($_.Name)")) { New-Item -ItemType Junction -Path ".claude\skills\$($_.Name)" -Target $_.FullName | Out-Null } }`로 보충한다. 출처가 없는 Skill 4개는 복원 대상이 아니므로 아래 규칙을 따른다. 끝나면 새 대화에서 Skill이 보이는지 확인한다.
   - **출처가 없는 Skill**(현재 `grilling`, `domain-modeling`, `codebase-design`, `writing-plans`)은 잠금 파일로 복원되지 않는 로컬 전용이다. 출처를 찾아 `npx skills add`로 재설치해 잠금 파일에 기록하거나, 다른 PC에서 쓰려면 `.agents/skills/`에 폴더째 복사하고 Junction을 만든다. 라이선스를 확인하기 전에는 커밋하지 않는다.
   - **`npx skills remove -g`는 쓰지 않는다.** 전역 삭제 명령이 프로젝트의 `.agents/skills/` 폴더까지 지운 사례가 있다. 프로젝트 Skill 제거는 `npx skills remove <name>`(`-g` 없이)로 한다.
 - **목적별 선택 기준**: 요구사항·설계 탐색(`brainstorming`, `grilling`, `domain-modeling`, `to-spec`), 아키텍처·모듈 설계(`codebase-design`, `improve-codebase-architecture`), 구현 계획(`writing-plans`), 테스트 우선 구현(`tdd`), 스펙·티켓 단위 구현(`implement`), 버그 분석(`systematic-debugging`), 프런트엔드 UI·React(`frontend-design`, `design-taste-frontend`, `vercel-react-best-practices`), 브라우저 검증(`agent-browser`), 코드 리뷰(`code-review`), 완료 전 검증·마무리(`verification-before-completion`, `finishing-a-development-branch`).
@@ -131,9 +131,9 @@
 - **TASK별 사용 Skill**: 발표 전까지 주차별·TASK별 Skill은 `docs/implementation-plan.md` §7.5의 '스킬' 열을 따른다. 그 표에 없는 Skill이 필요하거나 '설치 필요'로 표시된 Skill을 쓰려면 설치 전에 사용자에게 보고한다.
 - **스택 불일치 Skill 설치·사용 금지**: `deploy-to-vercel`, `supabase-postgres-best-practices`는 본 프로젝트(Cloudflare Workers·D1)에 설치하지도 쓰지도 않는다. Worker 코드 작성·리뷰·설정에는 `workers-best-practices`를 쓴다. `vercel-react-best-practices`는 React 컴포넌트·상태 최적화 규칙만 참고하고 Next.js·Vercel 전용 규칙은 제외한다.
 - **다중 에이전트 호환 (Antigravity · Claude Code · Codex)**:
-  - 모든 에이전트는 `Dev/AGENTS.md`를 공통 기준으로 삼는다.
-    - Claude Code는 `Dev/CLAUDE.md`(`@AGENTS.md`)를 통해 로드한다.
-    - Antigravity는 `Dev/`를 작업 공간으로 열거나 작업 규칙에서 이 파일을 참조해 읽는다.
+  - 모든 에이전트는 루트의 `AGENTS.md`를 공통 기준으로 삼는다.
+    - Claude Code는 `CLAUDE.md`(`@AGENTS.md`)를 통해 로드한다.
+    - Antigravity는 저장소 루트를 작업 공간으로 열거나 작업 규칙에서 이 파일을 참조해 읽는다.
   - **담당 구분** (발표 전까지, 2026-11-05 변경, `docs/implementation-plan.md` §7.7):
     - Claude Code(구현): `src/worker/`, `tests/`, `migrations/`, `api/openapi.yaml`, `src/shared/`, `src/web/`. 구현은 Claude Code가 맡고 `npm run verify`와 `verification-before-completion`으로 자체 검증한다.
     - Antigravity(검증): 코드를 고치지 않고 검증만 한다. 결과는 사용자에게 보고하고, 수정은 Claude Code가 한다.
