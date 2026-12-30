@@ -5,6 +5,7 @@ import { apiFetch } from '../api/client';
 import { buildLoginRedirect } from '../api/login-redirect';
 import { useMe } from '../api/me';
 import { BrandMark } from '../ui/BrandMark';
+import { Footer } from './Footer';
 import { logoutMutationOptions, pathAfterLogout, resetQueriesAfterLogout } from './logout';
 import { ProfileMenu } from './ProfileMenu';
 import styles from './Layout.module.css';
@@ -81,6 +82,7 @@ export function Layout() {
       <main className={styles.main}>
         <Outlet />
       </main>
+      <Footer />
     </div>
   );
 }

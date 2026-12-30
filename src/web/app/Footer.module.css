@@ -1,0 +1,35 @@
+.footer {
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-soft);
+  font-size: 14px;
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  width: 100%;
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  padding: 12px 24px 20px;
+}
+
+@media (max-width: 560px) {
+  .inner {
+    padding: 8px 16px 16px;
+  }
+}
+
+.name {
+  font-weight: 700;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  color: inherit;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}

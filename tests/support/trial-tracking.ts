@@ -3,6 +3,7 @@ import { createCatalogService } from '../../src/worker/modules/catalog';
 import { createTrialTrackingService } from '../../src/worker/modules/trial-tracking';
 import { seedItem } from './catalog-seed';
 import type { CatalogItemInput } from './catalog-fixtures';
+import { FakeCalendarClient } from './fake-calendar-client';
 import { FakeClock } from './fake-clock';
 import { FakeNotificationSender } from './fake-notification-sender';
 import { buildIdentity } from './identity';
@@ -12,8 +13,9 @@ import { insertUser } from './user-seed';
 export function buildTrialTracking(startAt: string) {
   const clock = new FakeClock(startAt);
   const catalog = createCatalogService({ db: env.DB, clock });
-  const { identity, recipients } = buildIdentity(clock);
+  const { identity, kakao, recipients } = buildIdentity(clock);
   const sender = new FakeNotificationSender();
+  const calendar = new FakeCalendarClient();
   let interleave: (() => Promise<unknown>) | undefined;
   // 동시 요청 재현용: 명령이 기록을 읽은 뒤 저장하기 전에 카탈로그 조건을 읽는 순간, 한 번만 다른 명령을 먼저 끝낸다.
   // 카탈로그 자체는 실제 서비스 그대로다
@@ -22,6 +24,7 @@ export function buildTrialTracking(startAt: string) {
     clock,
     identity,
     sender,
+    calendar,
     catalog: {
       getEscapeContent: (id) => catalog.getEscapeContent(id),
       getTrackingTerms: async (id) => {
@@ -35,7 +38,17 @@ export function buildTrialTracking(startAt: string) {
   const interleaveOnce = (run: () => Promise<unknown>) => {
     interleave = run;
   };
-  return { clock, catalog, identity, recipients, sender, trialTracking, interleaveOnce };
+  return {
+    clock,
+    catalog,
+    identity,
+    kakao,
+    recipients,
+    sender,
+    calendar,
+    trialTracking,
+    interleaveOnce,
+  };
 }
 
 /** 새 사용자가 게시된 항목을 `startAt` 시각에 오늘 시작으로 등록한 상태 */

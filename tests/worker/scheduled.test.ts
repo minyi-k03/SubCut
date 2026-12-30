@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTrialTrackingService } from '../../src/worker/modules/trial-tracking';
 import { DISPATCH_CRON, MISSED_BILLED_CRON, runScheduled } from '../../src/worker/scheduled';
+import { consentAs } from '../support/calendar-consent';
 import { slotStatusesOf } from '../support/trial-state-seed';
 import { buildIdentity } from '../support/identity';
 import { registerTrial } from '../support/trial-tracking';
@@ -79,6 +80,7 @@ describe('scheduled 핸들러 [S13][T17]', () => {
           throw new TypeError('토큰 abc 포함 메시지');
         },
         runMissedBilledBatch: async () => ({ transitioned: 0, scheduled: 0 }),
+        syncTrialCalendars: async () => ({ synced: 0, failed: 0 }),
       },
       logger,
       canSend: true,
@@ -87,6 +89,25 @@ describe('scheduled 핸들러 [S13][T17]', () => {
     expect(logs).toEqual([
       { level: 'error', event: 'notification_dispatch_failed', fields: { name: 'TypeError' } },
     ]);
+  });
+});
+
+describe('scheduled 핸들러 톡캘린더 반영 [S69][V-25]', () => {
+  it('10분 주기 Cron은 발송 어댑터가 없어도 밀린 톡캘린더 일정을 맞춘다', async () => {
+    const t = await registerTrial(NOON_KST_NOV_5);
+    await consentAs(t, t.userId);
+    await t.trialTracking.registerTrialCalendar(t.ref);
+    await t.trialTracking.decideKeep(t.ref);
+    const { logs, logger } = collectLogs();
+
+    await runScheduled(DISPATCH_CRON, { trialTracking: t.trialTracking, logger, canSend: false });
+
+    expect(t.calendar.events.size).toBe(0);
+    expect(logs).toContainEqual({
+      level: 'info',
+      event: 'calendar_sync',
+      fields: { synced: 1, failed: 0 },
+    });
   });
 });
 
@@ -144,6 +165,7 @@ describe('scheduled 핸들러 MISSED_BILLED 배치 [S31][S-03][T18]', () => {
         runMissedBilledBatch: async () => {
           throw new TypeError('설정 값 abc 포함 메시지');
         },
+        syncTrialCalendars: async () => ({ synced: 0, failed: 0 }),
       },
       logger,
       canSend: true,

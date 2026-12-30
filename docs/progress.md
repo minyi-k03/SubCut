@@ -38,6 +38,7 @@
 
 | 날짜 | 명령 | 결과 |
 | :--- | :--- | :--- |
+| 2026-12-30 | `lint`·`typecheck`·`test`·`build`를 나눠 동시에 실행 | 통과. test는 103파일 1230건 중 1건(`tests/db/schema.test.ts`의 테이블 목록)이 새 표 때문에 실패해 목록을 고치고 그 파일만 다시 실행해 통과. T70 구현 뒤 상태, production 미배포 |
 | 2026-12-04 | `npm run verify` | 통과 (종료 코드 0, test 97파일 1161건, `vite build`, `wrangler deploy --dry-run --env production`). Antigravity 브라우저 점검(오프라인 로그아웃·라운지 인사 문구) 반영 뒤 상태, production 미배포 |
 | 2026-12-04 | `npm run verify` | 통과 (종료 코드 0, test 97파일 1157건, `vite build`, `wrangler deploy --dry-run --env production`). Antigravity 전체 검증 반영 뒤 상태(커밋 `dafbf73`, production `e8035de2` 배포) |
 | 2026-12-04 | `npm run verify` | 통과 (종료 코드 0, test 93파일 1130건, `vite build`, `wrangler deploy --dry-run --env production`). T11 로고 업로드 코드·리뷰 반영 뒤 상태 |
@@ -88,6 +89,8 @@
 | 2026-11-05 | `npm run verify` | 통과 (test 16파일 268건, `vite build`, `wrangler deploy --dry-run --env production`). T07~T10 반영 뒤 상태. 출력 끝부분만 확인해 lint·typecheck 단계의 출력은 직접 보지 못했고, 뒤 단계(build)까지 실행된 것으로 통과를 판단했다 |
 
 ## 세션 로그
+
+- 2026-12-30 · Claude Code · **T70 톡캘린더 알림과 심사 준비 화면**(사용자 승인): 새 표 `trial_calendar_events`(`0002`), `/api/trials/{id}/calendar-event`(GET·POST·DELETE), `/auth/kakao/calendar`, 체험 상세의 톡캘린더 칸, 화면 아래 운영자 정보, `/privacy`. 화면은 카카오 응답을 흉내 내 360px·PC에서 확인했고 실제 카카오 호출과 배포는 하지 않았다. 배포 순서: 원격에 `0002` 적용 → 배포 → 앱 멤버 계정으로 등록·날짜 수정·해지 완료 확인 → 24시간 안에 톡캘린더 권한 신청.
 
 - 2026-12-04 · Claude Code(Sonnet 5.5) · **디자인 잔여 해소(미커밋)**: `logo-mark.svg`·`favicon.svg`·PWA 아이콘 4종(192·512·maskable·apple-touch)을 DESIGN-ticket 색(먹색 `#1d2129` 바탕·마커 `#ffe55a` 스텁·절취선 `#b9bfc9`)으로 교체하고, manifest `background_color`·`theme_color`를 `#edeff3`으로 통일. PNG는 `sharp` 일회성 스크립트로 favicon 모양에서 다시 만들었다(스크립트는 저장소에 두지 않음).
 

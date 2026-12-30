@@ -18,6 +18,13 @@ import {
   type TrialRecordRef,
   voidTrialRecord,
 } from './application/trial-state-commands';
+import {
+  getTrialCalendar,
+  registerTrialCalendar,
+  removeTrialCalendar,
+  syncTrialCalendars,
+  type SyncCalendarsCommand,
+} from './application/calendar';
 import { dispatchDueNotifications, type DispatchCommand } from './application/dispatch';
 import { getBridgeState } from './application/get-bridge-state';
 import { listMyTrials, type ListMyTrialsQuery } from './application/list-my-trials';
@@ -31,6 +38,7 @@ import type { TrialTrackingDeps } from './deps';
 
 export type { TrialTrackingDeps } from './deps';
 export type { DispatchCommand, DispatchResult } from './application/dispatch';
+export type { SyncCalendarsResult, TrialCalendarView } from './application/calendar';
 export type { MissedBilledBatchResult } from './application/missed-billed-batch';
 export type { UpdateTrialRecordCommand } from './application/update-trial-record';
 export type { CreateTrialRecordCommand } from './application/create-trial-record';
@@ -65,6 +73,10 @@ export function createTrialTrackingService(deps: TrialTrackingDeps) {
     updateTrialRecord: (cmd: UpdateTrialRecordCommand) => updateTrialRecord(deps, cmd),
     dispatchDueNotifications: (cmd?: DispatchCommand) => dispatchDueNotifications(deps, cmd),
     runMissedBilledBatch: () => runMissedBilledBatch(deps),
+    getTrialCalendar: (ref: TrialRecordRef) => getTrialCalendar(deps, ref),
+    registerTrialCalendar: (ref: TrialRecordRef) => registerTrialCalendar(deps, ref),
+    removeTrialCalendar: (ref: TrialRecordRef) => removeTrialCalendar(deps, ref),
+    syncTrialCalendars: (cmd?: SyncCalendarsCommand) => syncTrialCalendars(deps, cmd),
     aggregateTrialOutcomes: (query: AggregateTrialOutcomesQuery) =>
       aggregateTrialOutcomes(deps, query),
     /** 상태와 관계없이 사용자가 기록을 가진 카탈로그 항목 ID (VOIDED 포함, 식별 정보 없음) */

@@ -1,4 +1,5 @@
 import type {
+  KakaoConsentPurpose,
   KakaoOAuthClient,
   KakaoProfile,
   KakaoRefreshResult,
@@ -10,7 +11,10 @@ const TOKEN_URL = 'https://kauth.kakao.com/oauth/token';
 const PROFILE_URL = 'https://kapi.kakao.com/v2/user/me';
 
 // 동의항목 ID는 쉼표로 구분한다 (카카오 로그인 REST API 문서)
-const SCOPE = 'profile_nickname,talk_message';
+const SCOPES: Record<KakaoConsentPurpose, string> = {
+  login: 'profile_nickname,talk_message',
+  calendar: 'talk_calendar',
+};
 
 interface Options {
   clientId: string;
@@ -42,13 +46,21 @@ export class HttpKakaoOAuthClient implements KakaoOAuthClient {
     this.fetchImpl = fetchImpl ?? ((input, init) => fetch(input, init));
   }
 
-  buildAuthorizeUrl({ state, redirectUri }: { state: string; redirectUri: string }): string {
+  buildAuthorizeUrl({
+    state,
+    redirectUri,
+    purpose,
+  }: {
+    state: string;
+    redirectUri: string;
+    purpose: KakaoConsentPurpose;
+  }): string {
     const url = new URL(AUTHORIZE_URL);
     url.searchParams.set('client_id', this.clientId);
     url.searchParams.set('redirect_uri', redirectUri);
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('state', state);
-    url.searchParams.set('scope', SCOPE);
+    url.searchParams.set('scope', SCOPES[purpose]);
     return url.toString();
   }
 

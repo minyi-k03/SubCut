@@ -44,6 +44,24 @@ paths:
               schema: { type: string }
               description: sc_login_nonce; HttpOnly; Secure; SameSite=Lax; Path=/auth/kakao; Max-Age=600
         '400': { $ref: '#/components/responses/ValidationFailed' }
+  /auth/kakao/calendar:
+    get:
+      tags: [auth]
+      summary: 톡캘린더 추가 동의 시작 (SPEC §15, §26, 스토리 69)
+      description: |
+        `talk_calendar` 동의만 추가로 요청한다. 로그인과 같은 콜백(`/auth/kakao/callback`)을 쓴다.
+        동의하지 않아도 서비스를 그대로 쓸 수 있다.
+      security: []
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          description: 동의 후 돌아갈 내부 경로. `/`로 시작하고 `//`로 시작하지 않아야 한다.
+          schema: { type: string, example: /trials/tr_123 }
+      responses:
+        '302':
+          description: 카카오 동의 화면으로 이동한다. nonce와 돌아갈 경로를 10분짜리 HttpOnly 쿠키로 심는다.
+        '400': { $ref: '#/components/responses/ValidationFailed' }
   /auth/kakao/callback:
     get:
       tags: [auth]
@@ -61,6 +79,7 @@ paths:
           description: |
             - 성공: 세션 쿠키(sc_session)를 발급하고 `sc_login_nonce` 쿠키를 지운 뒤 returnTo 또는 `/`로 이동한다.
             - `error` 쿼리가 있으면 세션 없이 `/?loginError=access_denied`(동의 취소) 또는 `/?loginError=failed`(그 밖의 오류)로 이동한다.
+            - 톡캘린더 추가 동의에서 `error`가 오면 원래 화면에 `calendar=access_denied` 또는 `calendar=failed`를 붙여 돌아간다.
           headers:
             Set-Cookie:
               schema: { type: string }
@@ -471,6 +490,65 @@ paths:
         '422': { $ref: '#/components/responses/Unprocessable' }
 
   # ---------------------------------------------------------------- bridge & recovery
+  /api/trials/{trialRecordId}/calendar-event:
+    parameters:
+      - $ref: '#/components/parameters/TrialRecordId'
+    get:
+      tags: [trials]
+      summary: 톡캘린더 알림 상태 (SPEC §26, 스토리 69)
+      description: 카카오를 호출하지 않고 저장된 상태만 돌려준다.
+      responses:
+        '200':
+          description: 톡캘린더 알림 상태
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrialCalendar' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [trials]
+      summary: 톡캘린더로 알림 받기 (SPEC §26, 스토리 69)
+      description: |
+        사용자의 톡캘린더에 해지 마감일 일정을 만든다. 이미 등록했으면 새로 만들지 않고, 기록과 어긋나 있으면 다시 맞춘다.
+      responses:
+        '200':
+          description: 등록됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrialCalendar' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 톡캘린더 동의가 없음 (CALENDAR_CONSENT_REQUIRED). `/auth/kakao/calendar`로 동의를 받는다.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422':
+          description: 알림을 넣을 시각이 이미 지남 (TRIAL_ALREADY_ENDED)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    delete:
+      tags: [trials]
+      summary: 톡캘린더 알림 끄기 (SPEC §26)
+      description: 톡캘린더에서 일정을 지운다. 등록한 일정이 없어도 성공한다.
+      responses:
+        '200':
+          description: 삭제됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrialCalendar' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: 톡캘린더 동의가 없어 지울 수 없음 (CALENDAR_CONSENT_REQUIRED)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/trials/{trialRecordId}/bridge:
     parameters:
       - $ref: '#/components/parameters/TrialRecordId'
@@ -1066,6 +1144,7 @@ components:
             - CATALOG_ITEM_NOT_PUBLISHED
             - TRIAL_ALREADY_ENDED
             - BRIDGE_NOT_AVAILABLE
+            - CALENDAR_CONSENT_REQUIRED
             - SERVICE_UNAVAILABLE
             - INTERNAL_ERROR
         errors:
@@ -1467,6 +1546,25 @@ components:
         actions:
           type: array
           items: { $ref: '#/components/schemas/TrialAction' }
+
+    TrialCalendar:
+      type: object
+      description: 체험 기록의 톡캘린더 알림 상태 (SPEC §26)
+      required: [state, remindAt]
+      properties:
+        state:
+          type: string
+          enum: [UNAVAILABLE, AVAILABLE, REGISTERED, OUT_OF_SYNC, REMOVED_BY_USER]
+          description: |
+            - UNAVAILABLE: 켤 수 없음(끝난 기록, 알릴 시각이 지남, 톡캘린더를 쓰지 않는 환경)
+            - AVAILABLE: 아직 켜지 않음
+            - REGISTERED: 톡캘린더에 일정을 등록함. 실제로 울렸는지는 알 수 없다
+            - OUT_OF_SYNC: 바뀐 날짜나 상태를 톡캘린더에 아직 반영하지 못함
+            - REMOVED_BY_USER: 사용자가 톡캘린더에서 직접 지움. 저절로 되살리지 않는다
+        remindAt:
+          type: array
+          description: 앞으로 울릴 미리 알림 시각. 켜기 전에는 켰을 때의 예정 시각이다
+          items: { $ref: '#/components/schemas/UtcInstant' }
 
     # ---------- bridge & recovery
     StartCancelAttemptResult:

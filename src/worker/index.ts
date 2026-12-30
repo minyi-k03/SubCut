@@ -1,3 +1,4 @@
+import { createCalendarClient } from './adapters/kakao-calendar';
 import { HttpKakaoOAuthClient } from './adapters/kakao-oauth';
 import { R2BlobStore } from './adapters/r2-blob-store';
 import { KakaoMemoRecipientResolver } from './adapters/kakao-memo-recipient';
@@ -43,12 +44,17 @@ function buildDeps(env: Env) {
     appEnv: env.APP_ENV,
     appOrigin: env.APP_ORIGIN,
   });
+  const calendar = createCalendarClient(env.NOTIFICATION_MODE, logger, {
+    appEnv: env.APP_ENV,
+    appOrigin: env.APP_ORIGIN,
+  });
   const trialTracking = createTrialTrackingService({
     db: env.DB,
     clock,
     catalog,
     identity,
     sender,
+    calendar,
   });
   const escapeBridge = createEscapeBridgeService({ trialTracking, catalog, db: env.DB, clock });
   const analytics = createAnalyticsService({ db: env.DB, clock, catalog, trialTracking });

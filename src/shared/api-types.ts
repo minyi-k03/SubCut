@@ -47,6 +47,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/kakao/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 톡캘린더 추가 동의 시작 (SPEC §15, §26, 스토리 69)
+         * @description `talk_calendar` 동의만 추가로 요청한다. 로그인과 같은 콜백(`/auth/kakao/callback`)을 쓴다.
+         *     동의하지 않아도 서비스를 그대로 쓸 수 있다.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 동의 후 돌아갈 내부 경로. `/`로 시작하고 `//`로 시작하지 않아야 한다. */
+                    returnTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 카카오 동의 화면으로 이동한다. nonce와 돌아갈 경로를 10분짜리 HttpOnly 쿠키로 심는다. */
+                302: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/kakao/callback": {
         parameters: {
             query?: never;
@@ -78,6 +120,7 @@ export interface paths {
                 /**
                  * @description - 성공: 세션 쿠키(sc_session)를 발급하고 `sc_login_nonce` 쿠키를 지운 뒤 returnTo 또는 `/`로 이동한다.
                  *     - `error` 쿼리가 있으면 세션 없이 `/?loginError=access_denied`(동의 취소) 또는 `/?loginError=failed`(그 밖의 오류)로 이동한다.
+                 *     - 톡캘린더 추가 동의에서 `error`가 오면 원래 화면에 `calendar=access_denied` 또는 `calendar=failed`를 붙여 돌아간다.
                  */
                 302: {
                     headers: {
@@ -964,6 +1007,136 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trials/{trialRecordId}/calendar-event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trialRecordId: components["parameters"]["TrialRecordId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * 톡캘린더 알림 상태 (SPEC §26, 스토리 69)
+         * @description 카카오를 호출하지 않고 저장된 상태만 돌려준다.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    trialRecordId: components["parameters"]["TrialRecordId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 톡캘린더 알림 상태 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrialCalendar"];
+                    };
+                };
+                401: components["responses"]["Unauthenticated"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * 톡캘린더로 알림 받기 (SPEC §26, 스토리 69)
+         * @description 사용자의 톡캘린더에 해지 마감일 일정을 만든다. 이미 등록했으면 새로 만들지 않고, 기록과 어긋나 있으면 다시 맞춘다.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    trialRecordId: components["parameters"]["TrialRecordId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 등록됨 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrialCalendar"];
+                    };
+                };
+                401: components["responses"]["Unauthenticated"];
+                /** @description 톡캘린더 동의가 없음 (CALENDAR_CONSENT_REQUIRED). `/auth/kakao/calendar`로 동의를 받는다. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                /** @description 알림을 넣을 시각이 이미 지남 (TRIAL_ALREADY_ENDED) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        /**
+         * 톡캘린더 알림 끄기 (SPEC §26)
+         * @description 톡캘린더에서 일정을 지운다. 등록한 일정이 없어도 성공한다.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    trialRecordId: components["parameters"]["TrialRecordId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 삭제됨 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrialCalendar"];
+                    };
+                };
+                401: components["responses"]["Unauthenticated"];
+                /** @description 톡캘린더 동의가 없어 지울 수 없음 (CALENDAR_CONSENT_REQUIRED) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -1959,7 +2132,7 @@ export interface components {
             status: number;
             detail?: string;
             /** @enum {string} */
-            code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "INVALID_TRANSITION" | "DUPLICATE_ACTIVE_RECORD" | "CONFLICT" | "EXIT_POLL_REQUIRED" | "CATALOG_ITEM_NOT_PUBLISHED" | "TRIAL_ALREADY_ENDED" | "BRIDGE_NOT_AVAILABLE" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+            code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "INVALID_TRANSITION" | "DUPLICATE_ACTIVE_RECORD" | "CONFLICT" | "EXIT_POLL_REQUIRED" | "CATALOG_ITEM_NOT_PUBLISHED" | "TRIAL_ALREADY_ENDED" | "BRIDGE_NOT_AVAILABLE" | "CALENDAR_CONSENT_REQUIRED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
             /** @description VALIDATION_FAILED일 때 필드별 오류 */
             errors?: {
                 field: string;
@@ -2230,6 +2403,20 @@ export interface components {
             /** @description 'D-n' / 'D-Day' / '결제 예정일' / null (SPEC §13) */
             dDayLabel?: string | null;
             actions: components["schemas"]["TrialAction"][];
+        };
+        /** @description 체험 기록의 톡캘린더 알림 상태 (SPEC §26) */
+        TrialCalendar: {
+            /**
+             * @description - UNAVAILABLE: 켤 수 없음(끝난 기록, 알릴 시각이 지남, 톡캘린더를 쓰지 않는 환경)
+             *     - AVAILABLE: 아직 켜지 않음
+             *     - REGISTERED: 톡캘린더에 일정을 등록함. 실제로 울렸는지는 알 수 없다
+             *     - OUT_OF_SYNC: 바뀐 날짜나 상태를 톡캘린더에 아직 반영하지 못함
+             *     - REMOVED_BY_USER: 사용자가 톡캘린더에서 직접 지움. 저절로 되살리지 않는다
+             * @enum {string}
+             */
+            state: "UNAVAILABLE" | "AVAILABLE" | "REGISTERED" | "OUT_OF_SYNC" | "REMOVED_BY_USER";
+            /** @description 앞으로 울릴 미리 알림 시각. 켜기 전에는 켰을 때의 예정 시각이다 */
+            remindAt: components["schemas"]["UtcInstant"][];
         };
         StartCancelAttemptResult: {
             escapeLink: string;

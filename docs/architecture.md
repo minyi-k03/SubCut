@@ -91,7 +91,7 @@
 | 모듈 | 소유 테이블 |
 | :--- | :--- |
 | Catalog & Marketplace | `catalog_items`, `partners`, `catalog_change_logs`, `app_settings`(`catalog.*` 키), P1: `catalog_requests`, D-12 테이블 |
-| Trial Tracking & Schedule | `trial_records`, `exit_poll_responses`, `notification_schedules`, `app_settings`(`notification.*` 키) |
+| Trial Tracking & Schedule | `trial_records`, `exit_poll_responses`, `notification_schedules`, `trial_calendar_events`(T70), `app_settings`(`notification.*` 키) |
 | EscapeBridge & Recovery | `broken_link_reports` |
 | B2B Analytics & Matching | `featured_events`(발표용으로 0001에 포함, D-17), P2: `report_grants` |
 | Identity & Account | `users`, `sessions`, `kakao_message_tokens`(D-16) |
@@ -141,6 +141,9 @@
 | 조회 | `listMyTrials({ userId, tab })` → `{ items, savedAmountTotal, activeCount }` | §13 |
 | 조회 | `getTrialRecord({ userId, trialRecordId })` | §13 |
 | 조회 | `getBridgeState({ userId, trialRecordId })` → `{ status, hasExitPoll, catalogItemId, startDate, billingDate, bufferApplied }` | §7, §9 |
+| 조회 | `getTrialCalendar({ userId, trialRecordId })` → `{ state, remindAt }` (카카오를 부르지 않음) | §26, T70 |
+| 명령 | `registerTrialCalendar(ref)` / `removeTrialCalendar(ref)` → `{ state, remindAt }` | §26, T70 |
+| 명령 | `syncTrialCalendars({ trialRecordId? })` → `{ synced, failed }` | §26, T70 |
 | 조회 | `exportExitPollResponses(filter)` (P2) | §12 |
 
 **EscapeBridge & Recovery**
@@ -159,7 +162,7 @@
 
 | 구분 | 이름 | 근거 |
 | :--- | :--- | :--- |
-| 명령 | `startKakaoLogin(returnTo?)` → 인가 URL과 `nonce`(HTTP 계층이 쿠키에 심음) | §15 |
+| 명령 | `startKakaoLogin({ returnTo?, purpose? })`(`purpose`는 `login` 또는 톡캘린더 추가 동의 `calendar`) → 인가 URL과 `nonce`(HTTP 계층이 쿠키에 심음) | §15 |
 | 명령 | `loginWithKakao(code, state, nonce)` → 세션 발급, `returnTo` | §15 |
 | 명령 | `logout(sessionToken)` | §15 |
 | 명령 | `setNotificationEnabled(userId, enabled)` | §15, V-07 |
@@ -168,6 +171,7 @@
 | 조회 | `getMe(userId)` | §15 |
 | 조회 | `getNotificationRecipient(userId)` → `{ enabled, recipient? }` (`RecipientResolver` 포트 사용) | §6, FN §4 |
 | 명령 | `getKakaoMessageAccessToken(userId)` → `accessToken \| null`. 저장된 refresh token으로 access token을 갱신하고, 새 refresh token을 받으면 교체 저장합니다. 동의가 없거나 만료되었으면 `null`을 돌려줍니다 | §17 D-16, V-10 |
+| 명령 | `getKakaoCalendarAccessToken(userId)` → `accessToken \| null`. 위와 같고 `talk_calendar` 동의를 확인합니다 | §15·§26, T70 |
 | 미들웨어 | `requireSession`, `requireRole('OPERATOR' \| 'ADMIN')` | §16 |
 
 **B2B Analytics & Matching** (P1·P2): `recordFeaturedEvent`, `pickAlternativeMatch`, `issueReportGrant`, `generateChurnReport`, `exportChurnReportCsv`. 세부는 P1·P2 착수 전 D-12와 `[제안]` 확정 후 정합니다.
@@ -388,6 +392,19 @@ SELECT …, 'BILLING_CHECK', 'REGULAR', r.safe_end_date, :T(today), 'PENDING'
 - **서비스명·로고**는 카탈로그 공개 조회 `getTrackingTerms`로 얻습니다(항목마다 한 번). `logoUrl`은 선택 값이며 없으면 `catalogItemLogoUrl`을 응답에서 뺍니다.
 - `GET /api/trials/{id}`는 `getTrialRecord`를 쓰며 남의 기록은 `404 NOT_FOUND`입니다.
 
+### 5.10 톡캘린더 알림 (SPEC §26, 스토리 69, T70)
+
+체험 상세의 '톡캘린더로 알림 받기'로 켠 기록마다 톡캘린더 일정을 하나 둡니다. 기존 '나에게 보내기' 발송(§5.6)은 그대로 돌고, 채널 선택과 `notification_schedules.status = REGISTERED`는 아직 구현하지 않았습니다.
+
+- **일정**: `safeEndDate`의 기본 발송 시각에 30분짜리 일정 하나, 미리 알림은 3일 전과 1일 전입니다. 지난 알림은 빼고, 둘 다 지났으면 일정 시각에 한 번 알립니다. 시작 시각이 지난 기록은 켤 수 없습니다.
+- **만들기**는 사용자가 누른 요청 안에서만 합니다. 카카오의 만들기는 같은 요청을 구분하지 못해 자동 재시도하면 일정이 두 개 생길 수 있기 때문입니다. `CREATING` 행을 먼저 넣은 요청만 카카오를 부르므로 두 번 눌러도 하나입니다. 응답을 받지 못했는데 카카오에는 만들어진 경우만 예외로, 다시 누르면 일정이 두 개가 될 수 있습니다.
+- **고치기와 지우기**는 기록 변경 응답을 보낸 뒤(`waitUntil`) 반영하고, 실패하면 10분 Cron이 다시 시도합니다(10분부터 두 배씩, 8번까지, 1회 5건). 카카오 장애가 기록 변경을 막지 않습니다. 반영할 일은 따로 쌓지 않고 `trial_calendar_events`와 `trial_records`의 차이로 찾으므로 상태 전이 명령은 톡캘린더를 모릅니다.
+- **상태별**: `TRACKING`·`CANCEL_ATTEMPTED`는 날짜가 다르면 고치고, 종료 상태는 지웁니다. `MISSED_BILLED`는 이미 지난 일정이라 정정할 때까지 그대로 둡니다.
+- **사용자가 직접 지운 일정**(카카오 오류 `-520`)은 `REMOVED_BY_USER`로 남기고 저절로 되살리지 않습니다. 고치거나 지우려고 할 때 알게 됩니다.
+- **동의**: `GET /auth/kakao/calendar`가 `talk_calendar`만 추가로 요청합니다. 로그인과 추가 동의는 서로 묻지 않은 항목을 지우지 않습니다. 취소하면 `sc_calendar_return` 쿠키의 원래 화면에 `calendar=access_denied`를 붙여 돌아갑니다.
+- **환경**: `NOTIFICATION_MODE = kakao_memo`이고 staging이 아닐 때만 어댑터를 만듭니다. 그 밖에는 `UNAVAILABLE`이라 화면에 나오지 않습니다.
+- **탈퇴(T24)** 를 구현할 때는 토큰을 지우기 전에 일정 삭제를 시도해야 합니다(SPEC §15).
+
 ---
 
 ## 6. EscapeBridge 설계 (§7)
@@ -427,6 +444,7 @@ SELECT …, 'BILLING_CHECK', 'REGULAR', r.safe_end_date, :T(today), 'PENDING'
 | `trial_records` | §19 `TrialRecord` 전체 + `created_at`. CHECK(`exit_reason` 불변식), 부분 UNIQUE INDEX `(user_id, catalog_item_id) WHERE status IN ('TRACKING','CANCEL_ATTEMPTED')`, INDEX `(status, billing_date)`, `(user_id, status)` |
 | `exit_poll_responses` | `trial_record_id` PK FK→trial_records ON DELETE CASCADE, `catalog_item_id`, `service_category`, `reason`, `responded_at` |
 | `notification_schedules` | §19 `NotificationSchedule` 전체 + `variant`. UNIQUE `(trial_record_id, slot, safe_end_date)`, INDEX `(status, send_at)` |
+| `trial_calendar_events` (`0002_trial_calendar_events.sql`, T70) | `trial_record_id` PK FK→trial_records ON DELETE CASCADE, `status` CHECK(`CREATING`·`REGISTERED`·`REMOVED_BY_USER`), `event_id`, 등록된 값(`safe_end_date`, `start_at`, `reminder_minutes` JSON), `leased_at`, `failures`, `next_attempt_at` |
 | `broken_link_reports` | §19 `BrokenLinkReport` 전체. INDEX `(user_id, catalog_item_id, target, created_at)`, `(status)` |
 | `kakao_message_tokens` (D-16) | `user_id` PK FK→users ON DELETE CASCADE, `refresh_token_encrypted`, `refresh_token_expires_at`, `scopes` JSON, `updated_at`. access token은 저장하지 않고 발송할 때마다 갱신합니다 |
 | `featured_events` (D-17) | §19 `FeaturedEvent` 전체 + `id`. INDEX `(catalog_item_id, placement, type, occurred_at)`, `(user_id, placement, occurred_at)` |
@@ -436,14 +454,14 @@ SELECT …, 'BILLING_CHECK', 'REGULAR', r.safe_end_date, :T(today), 'PENDING'
 - `catalog_items.featured_order`: 피처드 슬롯 순서. `NULL`이면 슬롯에 넣지 않습니다. UNIQUE이며 값은 1~슬롯 수입니다.
 
 **P1·P2 마이그레이션**
-- `0002_p1_*.sql`: `catalog_requests`(UNIQUE `(user_id, normalized_name)`), 남은 D-12 결정 테이블(서비스 내 알림)
-- `0003_p2_*.sql`: `report_grants`
+- `p1_*.sql`(번호는 만들 때 정합니다): `catalog_requests`(UNIQUE `(user_id, normalized_name)`), 남은 D-12 결정 테이블(서비스 내 알림)
+- `p2_*.sql`: `report_grants`
 
 `ownerPartnerId`, `kind`, `publicationStatus`는 P0부터 넣어(§18) 이후 핵심 테이블을 바꾸지 않게 합니다.
 
 **외래 키와 삭제**
 - 탈퇴는 §3.3의 statement 조립 방식으로 모듈별로 명시적으로 삭제합니다. 다른 모듈의 테이블은 `ON DELETE CASCADE`에 기대지 않습니다.
-- 같은 모듈 안(`trial_records` → `exit_poll_responses`, `notification_schedules`)에서만 CASCADE를 씁니다.
+- 같은 모듈 안(`trial_records` → `exit_poll_responses`, `notification_schedules`, `trial_calendar_events`)에서만 CASCADE를 씁니다.
 
 ---
 
@@ -459,6 +477,7 @@ SELECT …, 'BILLING_CHECK', 'REGULAR', r.safe_end_date, :T(today), 'PENDING'
 | 400 | `VALIDATION_FAILED` | 입력 검증 실패. 필드별 `errors[]` 포함 |
 | 401 | `UNAUTHENTICATED` | 세션 없음. `loginUrl`(returnTo 포함) 제공 |
 | 403 | `FORBIDDEN` | 역할 부족 |
+| 403 | `CALENDAR_CONSENT_REQUIRED` | 톡캘린더(`talk_calendar`) 동의가 없거나 철회됨. 화면은 `/auth/kakao/calendar`로 보냅니다(T70) |
 | 404 | `NOT_FOUND` | 없거나 **본인 소유가 아닌** 기록 (존재 여부를 숨김) |
 | 409 | `INVALID_TRANSITION` | 전이표에 없는 전이 |
 | 409 | `DUPLICATE_ACTIVE_RECORD` | 진행 중 중복 기록. `existingTrialRecordId` 포함 |
@@ -467,7 +486,7 @@ SELECT …, 'BILLING_CHECK', 'REGULAR', r.safe_end_date, :T(today), 'PENDING'
 | 422 | `CATALOG_ITEM_NOT_PUBLISHED` | `UNPUBLISHED` 등 항목에 새 기록 생성 |
 | 422 | `TRIAL_ALREADY_ENDED` | 계산된 `BillingDate`가 오늘 이전 |
 | 422 | `BRIDGE_NOT_AVAILABLE` | 브릿지 진입이 허용되지 않는 상태. `GET /api/trials/{id}/refund-template`이 `MISSED_BILLED`·`BILLED_CONFIRMED`가 아닌 상태에서 내는 거절에도 같은 코드를 쓴다(T22, 전용 코드 없음). 화면은 `code`만으로 브릿지 문구를 고르지 않고 엔드포인트별 문구나 `detail`을 쓴다 |
-| 503 | `SERVICE_UNAVAILABLE` | 필요한 저장소가 설정되지 않은 환경(예: R2 로고 저장소가 없는 production). 로고 업로드·조회(T11)가 쓴다 |
+| 503 | `SERVICE_UNAVAILABLE` | 필요한 저장소가 설정되지 않은 환경(예: R2 로고 저장소가 없는 production). 로고 업로드·조회(T11)가 쓴다. 톡캘린더 등록·삭제(T70)는 카카오 호출이 실패했을 때도 쓴다 |
 | 500 | `INTERNAL_ERROR` | 예상하지 못한 서버 오류. 내부 정보 없이 응답하고 오류 종류(`name`)만 로그에 남김 |
 
 ---

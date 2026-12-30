@@ -6,6 +6,7 @@ import { createCatalogService } from '../../src/worker/modules/catalog';
 import { createEscapeBridgeService } from '../../src/worker/modules/escape-bridge';
 import type { BlobStore } from '../../src/worker/ports/blob-store';
 import { createTrialTrackingService } from '../../src/worker/modules/trial-tracking';
+import { FakeCalendarClient } from './fake-calendar-client';
 import { FakeClock } from './fake-clock';
 import { FakeNotificationSender } from './fake-notification-sender';
 import { buildIdentity } from './identity';
@@ -19,12 +20,14 @@ export function buildLoginApp({ blobs }: { blobs?: BlobStore } = {}) {
   const { identity, kakao, recipients } = buildIdentity(clock);
   const catalog = createCatalogService({ db: env.DB, clock, ...(blobs && { blobs }) });
   const sender = new FakeNotificationSender();
+  const calendar = new FakeCalendarClient();
   const trialTracking = createTrialTrackingService({
     db: env.DB,
     clock,
     catalog,
     identity,
     sender,
+    calendar,
   });
   const escapeBridge = createEscapeBridgeService({
     trialTracking,
@@ -51,6 +54,7 @@ export function buildLoginApp({ blobs }: { blobs?: BlobStore } = {}) {
     identity,
     recipients,
     sender,
+    calendar,
     catalog,
     trialTracking,
     escapeBridge,

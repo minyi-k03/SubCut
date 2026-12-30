@@ -87,7 +87,7 @@ const UNIQUE = /UNIQUE constraint failed/i;
 const FOREIGN_KEY = /FOREIGN KEY constraint failed/i;
 
 describe('D1 스키마 0001_p0_init [T03]', () => {
-  it('P0 테이블 12개가 모두 만들어진다', async () => {
+  it('P0 테이블 12개와 0002의 톡캘린더 일정 테이블이 모두 만들어진다', async () => {
     const { results } = await env.DB.prepare(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'",
     ).all<{ name: string }>();
@@ -104,6 +104,7 @@ describe('D1 스키마 0001_p0_init [T03]', () => {
         'notification_schedules',
         'partners',
         'sessions',
+        'trial_calendar_events',
         'trial_records',
         'users',
       ].sort(),

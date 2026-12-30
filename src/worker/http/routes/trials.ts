@@ -46,7 +46,25 @@ export const trialRoutes = ({
    * 없다. 보낼 것이 없어도 복구·만료·선점 UPDATE 3문장은 실행하지만 바뀌는 행은 없다. 실패해도 응답은 그대로이고 다음 Cron이 다시 집어 간다.
    * ExecutionContext가 없는 실행(ctx 없이 `app.request`를 부르는 단위 테스트)에서는 건너뛴다. 배포 환경은 항상 있다.
    */
-  const dispatchAfterResponse = (c: Context<AppEnv>, trialRecordId: string) => {
+  const dispatchAfterResponse = (c: Context<AppEnv>, trialRecordId: string) =>
+    afterResponse(c, 'notification_dispatch_failed', () =>
+      trialTracking.dispatchDueNotifications({ trialRecordId }),
+    );
+
+  /**
+   * 응답을 보낸 뒤 바뀐 날짜·상태를 톡캘린더 일정에 반영한다 (SPEC §26). 톡캘린더를 켜지 않은 기록이면 카카오를
+   * 부르지 않는다. 카카오 장애가 기록 변경을 막지 않으며, 실패하면 다음 Cron이 다시 시도한다.
+   */
+  const syncCalendarAfterResponse = (c: Context<AppEnv>, trialRecordId: string) =>
+    afterResponse(c, 'calendar_sync_failed', () =>
+      trialTracking.syncTrialCalendars({ trialRecordId }),
+    );
+
+  const afterResponse = (
+    c: Context<AppEnv>,
+    failureEvent: string,
+    task: () => Promise<unknown>,
+  ) => {
     let waitUntil: ExecutionContext['waitUntil'];
     try {
       waitUntil = c.executionCtx.waitUntil.bind(c.executionCtx);
@@ -54,14 +72,17 @@ export const trialRoutes = ({
       return;
     }
     waitUntil(
-      trialTracking.dispatchDueNotifications({ trialRecordId }).catch((e: unknown) => {
+      task().catch((e: unknown) => {
         // 오류 메시지에는 수신처 정보가 섞일 수 있어 종류만 남긴다 (SPEC §15)
-        logger.error('notification_dispatch_failed', {
-          name: e instanceof Error ? e.name : 'unknown',
-        });
+        logger.error(failureEvent, { name: e instanceof Error ? e.name : 'unknown' });
       }),
     );
   };
+
+  const refOf = (c: Context<AppEnv>, trialRecordId: string) => ({
+    userId: c.get('user').userId,
+    trialRecordId,
+  });
 
   return (
     new Hono<AppEnv>()
@@ -102,6 +123,7 @@ export const trialRoutes = ({
             ...c.req.valid('json'),
           });
           dispatchAfterResponse(c, record.id);
+          syncCalendarAfterResponse(c, record.id);
           return c.json(record);
         },
       )
@@ -110,43 +132,55 @@ export const trialRoutes = ({
         '/api/trials/:trialRecordId/confirm-cancel',
         requireSession(identity),
         validateJson(confirmCancelBody),
-        async (c) =>
-          c.json(
-            await trialTracking.confirmCancel({
-              userId: c.get('user').userId,
-              trialRecordId: c.req.param('trialRecordId'),
-              ...c.req.valid('json'),
-            }),
-          ),
-      )
-      .post('/api/trials/:trialRecordId/keep', requireSession(identity), async (c) =>
-        c.json(
-          await trialTracking.decideKeep({
+        async (c) => {
+          const record = await trialTracking.confirmCancel({
             userId: c.get('user').userId,
             trialRecordId: c.req.param('trialRecordId'),
-          }),
-        ),
+            ...c.req.valid('json'),
+          });
+          syncCalendarAfterResponse(c, record.id);
+          return c.json(record);
+        },
       )
-      .post('/api/trials/:trialRecordId/void', requireSession(identity), async (c) =>
-        c.json(
-          await trialTracking.voidTrialRecord({
-            userId: c.get('user').userId,
-            trialRecordId: c.req.param('trialRecordId'),
-          }),
-        ),
-      )
+      .post('/api/trials/:trialRecordId/keep', requireSession(identity), async (c) => {
+        const record = await trialTracking.decideKeep({
+          userId: c.get('user').userId,
+          trialRecordId: c.req.param('trialRecordId'),
+        });
+        syncCalendarAfterResponse(c, record.id);
+        return c.json(record);
+      })
+      .post('/api/trials/:trialRecordId/void', requireSession(identity), async (c) => {
+        const record = await trialTracking.voidTrialRecord({
+          userId: c.get('user').userId,
+          trialRecordId: c.req.param('trialRecordId'),
+        });
+        syncCalendarAfterResponse(c, record.id);
+        return c.json(record);
+      })
       .post(
         '/api/trials/:trialRecordId/billing-resolution',
         requireSession(identity),
         validateJson(billingResolutionBody),
-        async (c) =>
-          c.json(
-            await trialTracking.resolveMissedBilling({
-              userId: c.get('user').userId,
-              trialRecordId: c.req.param('trialRecordId'),
-              ...c.req.valid('json'),
-            }),
-          ),
+        async (c) => {
+          const record = await trialTracking.resolveMissedBilling({
+            userId: c.get('user').userId,
+            trialRecordId: c.req.param('trialRecordId'),
+            ...c.req.valid('json'),
+          });
+          syncCalendarAfterResponse(c, record.id);
+          return c.json(record);
+        },
+      )
+      // 톡캘린더 알림 (SPEC §26, 스토리 69)
+      .get('/api/trials/:trialRecordId/calendar-event', requireSession(identity), async (c) =>
+        c.json(await trialTracking.getTrialCalendar(refOf(c, c.req.param('trialRecordId')))),
+      )
+      .post('/api/trials/:trialRecordId/calendar-event', requireSession(identity), async (c) =>
+        c.json(await trialTracking.registerTrialCalendar(refOf(c, c.req.param('trialRecordId')))),
+      )
+      .delete('/api/trials/:trialRecordId/calendar-event', requireSession(identity), async (c) =>
+        c.json(await trialTracking.removeTrialCalendar(refOf(c, c.req.param('trialRecordId')))),
       )
   );
 };

@@ -4,7 +4,7 @@ import {
   type LoginWithKakaoInput,
   type StartKakaoLoginInput,
 } from './application/login';
-import { getKakaoMessageAccessToken } from './application/kakao-token';
+import { getKakaoCalendarAccessToken, getKakaoMessageAccessToken } from './application/kakao-token';
 import { getMe } from './application/me';
 import {
   getNotificationRecipient,
@@ -30,6 +30,7 @@ export function createIdentityService(deps: IdentityDeps) {
       setNotificationEnabled(deps, userId, enabled),
     getNotificationRecipient: (userId: string) => getNotificationRecipient(deps, userId),
     getKakaoMessageAccessToken: (userId: string) => getKakaoMessageAccessToken(deps, userId),
+    getKakaoCalendarAccessToken: (userId: string) => getKakaoCalendarAccessToken(deps, userId),
   };
 }
 
